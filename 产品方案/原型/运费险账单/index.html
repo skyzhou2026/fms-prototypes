@@ -170,6 +170,57 @@
 <div id="toast"></div>
 <script>
 const HEADERS = ["账单月份","支付状态","服务商/供应商编码","费用付款组织编码","期望付款日期","店铺域名","费用发生组织编码","平台订单号","费用类型","原币","运费险金额","税费金额","返佣比例","返佣金额(原币)","原币金额","汇率","应付币别","应付运费险金额","应付税费金额","返佣金额","应付金额","业务时间"];
+const REQ = ["必填，输入，6位年月，如202610","必填，单选","必填，输入","必填，输入","未付款必填，输入，YYYY-MM-DD","必填，输入","必填，输入","必填，输入，最多64个字符","必填，单选","必填，输入","必填，输入，最多6位小数","选填，输入，最多6位小数","选填，输入","选填，输入，最多6位小数","必填，输入，最多6位小数","必填，输入，大于0","必填，输入","必填，输入，最多6位小数","选填，输入，最多6位小数","选填，输入，最多6位小数","必填，输入，最多6位小数，不能为0","必填，输入，YYYY-MM-DD HH:mm:ss"];
+const REQUIRED = [1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,0,0,1,1];
+const EXAMPLE_ROW = ["202610","未付款","GYS-A-00000000","STYYAB0000","2026-11-15","ddubk0-dk.myshopify.com","STYYAB0000","ORDER-1001","运费险支出","USD","10","0","40%","4","6","1","USD","10","0","4","6","2026-10-19 08:00:00"];
+const EXAMPLE_DETAIL = [
+  "1、账单所属月份，格式 YYYYMM\n2、必须与导入页面所选账单月份相同，且小于等于当前月\n3、按供应商账单期间填写，不按订单创建月份改",
+  "1、这张账单是否已经付给服务商\n2、只能输入指定选项，选项值：已付款、未付款",
+  "1、主数据供应商编码。不填名称，不填金蝶编码\n2、必须与导入页面所选供应商的供应商编码相同",
+  "1、公司主体的公司编号，不填公司名称\n2、须为启用的公司主体",
+  "1、支付状态为未付款时必填，已付款可空\n2、格式 YYYY-MM-DD\n3、同一张账单内各行必须相同。分组键：支付状态、账单月份、服务商/供应商编码、费用付款组织编码、应付币别",
+  "1、店铺后台域名，不要带 https:// 和路径\n2、小棉花填 Shop Domain，天堂鸟填 Admin Domain。Shop Domain 也能匹配\n3、系统按域名匹配启用的店铺",
+  "1、店铺所属销售组织的公司编号\n2、须与店铺主数据一致，且公司主体启用\n3、可以和费用付款组织不同，不会另生成关联交易账单",
+  "1、小棉花填订单编号\n2、天堂鸟填 Store Order ID",
+  "1、只能输入指定选项，选项值：运费险支出、运费险退款、赔付\n2、小棉花：Premium 大于 0 填运费险支出，小于 0 填运费险退款\n3、天堂鸟：NEW 填运费险支出，CANNEL 填运费险退款；赔付清单全部填赔付\n4、系统不识别英文",
+  "1、交易币种编码，如 USD、EUR\n2、小棉花默认 USD，天堂鸟填 Order Currency\n3、须为启用的币种。可以与应付币别不同",
+  "1、原币运费险金额。支出大于 0，退款小于 0，赔付小于 0，不能为 0\n2、小棉花填 Premium\n3、天堂鸟：支出 = Fees；退款 = -Credits；赔付 = -Payout Amount",
+  "1、空按 0\n2、支出大于等于 0，退款小于等于 0，赔付必须为 0\n3、小棉花填 0\n4、天堂鸟：支出 = Tax；退款 = -Tax Credits；赔付 = 0",
+  "1、空按 0。可填 40% 或 0.4\n2、赔付必须为 0。原币与结算共用这一列\n3、小棉花取汇总 Commission Percentage\n4、天堂鸟取 Coverage: WFD Processing Fee Rate",
+  "1、空且填了返佣比例时，系统按运费险金额×返佣比例回填，四舍五入保留6位小数\n2、小棉花 = Premium × Commission Percentage\n3、天堂鸟：支出 = 比例 × Fees；退款 = 比例 × (-Credits)；赔付 = 0",
+  "1、必须等于 运费险金额 + 税费金额 - 返佣金额(原币)，差额不超过 0.000001",
+  "1、原币兑换结算币种的汇率，最多 8 位小数，必须大于 0\n2、只备查，不参与应付金额轧差\n3、小棉花、天堂鸟填 Exchange rate。赔付表为 Exchange Rate",
+  "1、结算币种编码。拆分账单按这一列\n2、小棉花默认 USD，天堂鸟填 Settlement Currency\n3、须为启用的币种，可以与原币不同",
+  "1、支出大于 0，退款小于 0，赔付小于 0\n2、小棉花 = Premium × Exchange rate\n3、天堂鸟：支出 = Settlement Fees；退款 = -Settlement Credits；赔付 = -Reimbursement Amount",
+  "1、空按 0。支出大于等于 0，退款小于等于 0，赔付必须为 0\n2、小棉花填 0\n3、天堂鸟：支出 = Settlement Tax；退款 = -Settlement Tax Credits；赔付 = 0",
+  "1、结算返佣。空且填了返佣比例时，系统按应付运费险金额×返佣比例回填，四舍五入保留6位小数\n2、小棉花 = Premium × Commission Percentage × Exchange rate\n3、天堂鸟支出和退款 = Coverage: WFD Net Processing Fee；赔付 = 0",
+  "1、必须等于 应付运费险金额 + 应付税费金额 - 返佣金额，差额不超过 0.000001\n2、为 0 的行不要导入。天堂鸟 Amount Due = 0 的订单滤掉\n3、天堂鸟支出和退款可对照 Amount Due；赔付填 -Reimbursement Amount\n4、不用原币金额乘汇率去改应付金额",
+  "1、支出取创建时间，退款取取消时间，赔付取赔付完成时间\n2、不要求落在账单月份内，不换算时区\n3、小棉花：支出 Created At；退款 Cancelled At\n4、天堂鸟：支出 Contract Creation Time(UTC)；退款 Contract Cancellation Time(UTC)；赔付 Claim Resolved Time (UTC)"
+];
+const EXAMPLE_TIPS = [
+  "1、请输入账单月份\n2、账单月份不合法\n3、账单月份与导入参数不一致",
+  "1、请输入支付状态\n2、支付状态只允许已付款、未付款",
+  "1、请输入服务商/供应商编码\n2、服务商/供应商编码与导入参数不一致\n3、服务商/供应商编码不存在或未启用",
+  "1、请输入费用付款组织编码\n2、费用付款组织编码不存在或未启用",
+  "1、未付款请输入期望付款日期\n2、期望付款日期不是合法日期\n3、同一账单的期望付款日期不一致",
+  "1、请输入店铺域名\n2、店铺域名不存在或未启用\n3、店铺域名匹配到多条店铺",
+  "1、请输入费用发生组织编码\n2、费用发生组织编码不存在或未启用\n3、费用发生组织与店铺所属销售组织不一致",
+  "1、请输入平台订单号\n2、平台订单号超过64个字符\n3、文件内重复：店铺+平台订单号+费用类型+运费险金额\n4、已存在正常运费险费用明细",
+  "1、请输入费用类型\n2、费用类型只允许运费险支出、运费险退款、赔付",
+  "1、请输入原币\n2、币种不存在或未启用",
+  "1、请输入运费险金额\n2、运费险金额不是合法金额\n3、运费险金额最多6位小数\n4、运费险支出的运费险金额必须大于 0\n5、运费险退款的运费险金额必须小于 0\n6、赔付的运费险金额必须小于 0",
+  "1、税费金额不是合法金额\n2、税费金额最多6位小数\n3、赔付的税费金额必须为 0",
+  "1、返佣比例必须在 0 到 100% 之间\n2、返佣比例最多 6 位小数\n3、赔付的返佣比例必须为 0",
+  "1、返佣金额(原币)不是合法金额\n2、返佣金额(原币)与运费险金额×返佣比例不一致\n3、赔付的返佣金额(原币)必须为 0",
+  "1、请输入原币金额\n2、原币金额不是合法金额\n3、原币金额与运费险金额+税费金额-返佣金额(原币)不一致",
+  "1、请输入汇率\n2、汇率必须大于 0\n3、汇率最多 8 位小数\n4、汇率不是合法金额",
+  "1、请输入应付币别\n2、币种不存在或未启用",
+  "1、请输入应付运费险金额\n2、应付运费险金额不是合法金额\n3、运费险支出的应付运费险金额必须大于 0\n4、运费险退款的应付运费险金额必须小于 0\n5、赔付的应付运费险金额必须小于 0",
+  "1、应付税费金额不是合法金额\n2、赔付的应付税费金额必须为 0",
+  "1、返佣金额不是合法金额\n2、返佣金额与应付运费险金额×返佣比例不一致\n3、赔付的返佣金额必须为 0",
+  "1、请输入应付金额\n2、应付金额不是合法金额\n3、应付金额与应付运费险金额+应付税费金额-返佣金额不一致",
+  "1、请输入业务时间\n2、业务时间不是合法日期"
+];
 
 const LIST_COLS = [
   ["id","应付账单号",true],["type","账单类型",true],["scene","业务场景类型",true],
@@ -448,7 +499,7 @@ function renderBills() {
       <tbody>${rows.map((b,i) => `<tr>
         <td><input type="checkbox" /></td><td>${i+1}</td>
         ${cols.map(c => `<td>${esc(cellOf(b, c.key))}</td>`).join("")}
-        <td><button class="btn link" data-detail="${b.id}">详情</button><button class="btn link" data-edit="${b.id}">编辑</button></td>
+        <td><button class="btn link" data-detail="${b.id}">详情</button></td>
       </tr>`).join("")}</tbody>
     </table></div>
     ${pager(rows.length)}
@@ -482,20 +533,21 @@ function guard(id) {
 
 function renderDetail() {
   const b = bill(view.id);
-  const actions = `
+  const operable = canOperate(b).length === 0;
+  const actions = operable ? `
     <button class="btn" id="btn-edit">编辑</button>
     <button class="btn" id="btn-account">更新收款信息</button>
     <button class="btn primary" id="btn-apply">生成付款申请单</button>
-    <button class="btn danger" id="btn-void">作废应付账单</button>`;
+    <button class="btn danger" id="btn-void">作废应付账单</button>` : "";
   const hint = b.type !== "运费险"
-    ? `<div class="banner">编辑在列表操作列。更新收款信息、生成付款申请单、作废在本页。这张不是运费险，点击后提示不满足条件并刷新页面。</div>`
+    ? `<div class="banner">账单类型不是运费险。编辑、更新收款信息、生成付款申请单、作废应付账单不展示。</div>`
     : b.scene === "运费险-已付款"
-      ? `<div class="banner">已付款不生成付款申请，付款状态保持待付款。信用卡流水对上一条后才生成收付退款单。当前这张不满足编辑、更新收款信息、生成付款申请、作废的前置条件。</div>`
-      : b.applyStatus === "已作废"
+      ? `<div class="banner">已付款不生成付款申请，付款状态保持待付款。信用卡流水对上一条后才生成收付退款单。不满足编辑、更新收款信息、生成付款申请、作废的前置条件，按钮不展示。</div>`
+      : operable
         ? `<div class="banner">付款申请已作废，账单仍是正常。可以编辑费用付款组织和附件、更新收款信息、重新生成付款申请，或作废这张账单。已作废的申请不会恢复。</div>`
         : b.billStatus !== "正常"
-          ? `<div class="banner">账单已作废。不能再编辑、更新收款信息或生成付款申请。</div>`
-          : `<div class="banner">待付款账单已自动生成付款申请 ${b.applyNo}，状态为${b.applyStatus}。申请未作废前，编辑、更新收款信息、生成付款申请、作废都会提示不满足条件。</div>`;
+          ? `<div class="banner">账单已作废。不能再编辑、更新收款信息或生成付款申请，按钮不展示。</div>`
+          : `<div class="banner">待付款账单已自动生成付款申请 ${b.applyNo}，状态为${b.applyStatus}。申请未作废前，不展示编辑、更新收款信息、生成付款申请、作废。</div>`;
   const base = [
     ["业务场景类型", b.scene], ["账单号", b.id], ["账单类型", b.type], ["来源单据号", b.sourceNo],
     ["账单生成时间", b.created], ["账单所属期间", b.start + " 至 " + b.end], ["服务商名称", b.supplier], ["供应商code", b.supplierCode],
@@ -559,31 +611,51 @@ function renderDetail() {
     </div>`;
 }
 
+const REFUND_HEAD = ["业务场景","所属平台","来源单据号","合思付款单号","单据类型","PMS退款状态","PMS退款原因","收付退款单号","采购订单号","关联单据号","服务商","账单开始日期","账单结束日期","费用付款组织","费用发生组织","服务商/供应商名称","提交人","收款方/供应商","收款账户类型","收款账户名称","收款账户银行","收款银行支行","收款账号","收款方名称","收款账户国家","付款金额","付款币种","结算金额","结算币种","汇率","汇率（付款币种）","Invoice号","成本中心","结算方式","结算账号","结算路径","结算时间","结算人","附件","审批日期","金蝶推送状态","金蝶推送时间","金蝶单据名称","金蝶单据编码","金蝶单据ID"];
+const APPLY_HEAD = ["付款申请单编码","业务场景类型","单据状态","申请日期","账单开始日期","账单结束日期","来源单编码","提交人","提交人（钉钉工号）","费用付款组织","供应商/服务商","付款类型","付款方式","预计付款时间","结算币种","结算金额","收款账户类型","收款账户名称","开户银行","账号","银行国际代码","银行所在地区","收款人地址","国家/地区","城市","镇/区","收款银行所在国家","合思单据号","审批状态","驳回原因","失败原因","消费事由","备注","税率","税额","不含税金额","合同号","Invoice号","金蝶推送状态","金蝶单据号"];
+function cellsOf(head, map) {
+  return head.map(h => esc(map[h] == null || map[h] === "" ? "-" : map[h])).map(v => `<td>${v}</td>`).join("");
+}
 function renderPay() {
   const tab = view.tab || "refund";
   const applies = bills.filter(b => b.type === "运费险" && b.applyStatus && b.applyStatus !== "不生成" && b.applyStatus !== "-");
   const refunds = [
-    { scene: "运费险", platform: "汇丰虚拟卡", source: "APB202612100010", hs: "-", kind: "付款单", pms: "-", reason: "-", no: "待流水对上后生成", extra: "已付款路径 · 当前 0 条或多条，不生成" },
-    { scene: "采购", platform: "-", source: "test-2-OK-0010", hs: "HS33089477558", kind: "退款单", pms: "-", reason: "-", no: "RF2026120910000", extra: "" }
+    { "业务场景":"运费险", "所属平台":"汇丰虚拟卡", "来源单据号":"APB202612100010", "单据类型":"付款单", "收付退款单号":"待流水对上后生成", "服务商/供应商名称":"Seel Technologies", "费用付款组织":"天堂鸟科技有限公司", "付款金额":"920.180000", "付款币种":"USD", "结算金额":"920.180000", "结算币种":"USD" },
+    { "业务场景":"采购", "来源单据号":"test-2-OK-0010", "合思付款单号":"HS33089477558", "单据类型":"退款单", "收付退款单号":"RF2026120910000" }
   ];
+  const applyMaps = applies.map(b => {
+    const acc = b.account || {};
+    return {
+      "付款申请单编码": b.applyNo, "业务场景类型": "运费险账单", "单据状态": b.applyStatus === "已作废" ? "已作废" : "正常",
+      "申请日期": "2026-12-10", "账单开始日期": b.start, "账单结束日期": b.end, "来源单编码": b.id,
+      "提交人": b.submitter, "提交人（钉钉工号）": b.jobNo, "费用付款组织": b.payOrg, "供应商/服务商": b.supplier,
+      "付款类型": "正常付款", "付款方式": "银行卡支付", "预计付款时间": b.expect, "结算币种": b.currency, "结算金额": b.amount,
+      "收款账户类型": acc.type, "收款账户名称": acc.name, "开户银行": acc.bank, "账号": acc.no, "银行国际代码": acc.swift,
+      "银行所在地区": acc.region, "收款人地址": acc.addr, "国家/地区": acc.country, "城市": acc.city, "镇/区": acc.town, "收款银行所在国家": acc.bankCountry,
+      "审批状态": b.applyStatus === "已作废" ? "已驳回" : "审批中", "驳回原因": b.rejectReason, "消费事由": b.reason,
+      "税率": b.taxRate, "税额": b.taxAmt, "不含税金额": b.noTax, "合同号": b.contractNo, "Invoice号": b.invoiceNo,
+      "金蝶推送状态": "未推送", _id: b.id
+    };
+  });
+  applyMaps.push({ "付款申请单编码":"PA202612100001", "业务场景类型":"物流应付", "单据状态":"正常", "申请日期":"2026-12-10", "账单开始日期":"2026-11-01", "账单结束日期":"2026-11-30", "来源单编码":"WLS261210172600", "提交人":"段定河", "提交人（钉钉工号）":"LT5151", "费用付款组织":"深圳市欧微里科", "付款类型":"正常付款", "结算币种":"CNY" });
+  const headHtml = heads => heads.map(h => `<th>${h}</th>`).join("");
   const body = tab === "refund" ? `
     <div class="card" style="border-radius:0 0 4px 4px">
       <p class="legend" style="padding:12px 16px 0">未付款要等合思付完且金额等于剩余金额，才生成收付退款单。已付款按平台订单号对汇丰或花旗虚拟卡，对上一条才生成，并直接标已核对。</p>
       <div class="toolbar"><button class="btn green">导出</button></div>
       <div class="table-wrap"><table><thead><tr>
-        <th></th><th>序号</th><th>业务场景</th><th>所属平台</th><th>来源单据号</th><th>合思付款单号</th><th>单据类型</th><th>PMS退款状态</th><th>PMS退款原因</th><th>收付退款单号</th><th>说明</th>
+        <th></th><th>序号</th>${headHtml(REFUND_HEAD)}
       </tr></thead><tbody>
-        ${refunds.map((r,i)=>`<tr><td><input type="checkbox"/></td><td>${i+1}</td><td>${r.scene}</td><td>${r.platform}</td><td>${r.source}</td><td>${r.hs}</td><td>${r.kind}</td><td>${r.pms}</td><td>${r.reason}</td><td>${r.no}</td><td>${r.extra}</td></tr>`).join("")}
+        ${refunds.map((r,i)=>`<tr><td><input type="checkbox"/></td><td>${i+1}</td>${cellsOf(REFUND_HEAD, r)}</tr>`).join("")}
       </tbody></table></div>${pager(148)}
     </div>` : `
     <div class="card" style="border-radius:0 0 4px 4px">
       <p class="legend" style="padding:12px 16px 0">运费险-待付款在账单生成后自动产生一张付款申请。申请已作废时，可在账单详情重新生成。同一张账单同时只允许一张状态正常的申请。</p>
       <div class="toolbar"><button class="btn green">导出</button></div>
       <div class="table-wrap"><table><thead><tr>
-        <th></th><th>序号</th><th>付款申请单编码</th><th>业务场景类型</th><th>单据状态</th><th>申请日期</th><th>账单开始日期</th><th>账单结束日期</th><th>来源单编码</th><th>提交人</th><th>提交人（钉钉工号）</th><th>费用付款组织</th><th>操作</th>
+        <th></th><th>序号</th>${headHtml(APPLY_HEAD)}<th>操作</th>
       </tr></thead><tbody>
-        ${applies.map((b,i)=>`<tr><td><input type="checkbox"/></td><td>${i+1}</td><td>${b.applyNo}</td><td>运费险账单</td><td>${b.applyStatus==="已作废"?"已作废":"正常"}</td><td>2026-12-10</td><td>${b.start}</td><td>${b.end}</td><td>${b.id}</td><td>${b.submitter}</td><td>${b.jobNo}</td><td>${b.payOrg}</td><td><button class="btn link" data-apply="${b.id}">付款明细</button></td></tr>`).join("")}
-        <tr><td><input type="checkbox"/></td><td>${applies.length+1}</td><td>PA202612100001</td><td>物流应付</td><td>正常</td><td>2026-12-10</td><td>2026-11-01</td><td>2026-11-30</td><td>WLS261210172600</td><td>段定河</td><td>LT5151</td><td>深圳市欧微里科</td><td><button class="btn link">付款明细</button></td></tr>
+        ${applyMaps.map((r,i)=>`<tr><td><input type="checkbox"/></td><td>${i+1}</td>${cellsOf(APPLY_HEAD, r)}<td>${r._id ? `<button class="btn link" data-apply="${r._id}">付款明细</button>` : `<button class="btn link">付款明细</button>`}</td></tr>`).join("")}
       </tbody></table></div>${pager(830)}
     </div>`;
   return `<div class="tabs"><button class="${tab==="refund"?"on":""}" data-tab="refund">收付退款单</button><button class="${tab==="apply"?"on":""}" data-tab="apply">付款申请单</button></div>${body}`;
@@ -767,7 +839,6 @@ function bind() {
     };
   };
   root.querySelectorAll("[data-detail]").forEach(btn => btn.onclick = () => { view = { name: "detail", id: btn.dataset.detail }; render(); });
-  root.querySelectorAll("[data-edit]").forEach(btn => btn.onclick = () => { if (!guard(btn.dataset.edit)) return; actionBill = btn.dataset.edit; editModal(); });
   const back = document.getElementById("btn-back");
   if (back) back.onclick = () => { view = { name: "bills" }; render(); };
   const q = document.getElementById("btn-query");
@@ -863,10 +934,16 @@ function yyyymm(s) {
 function downloadRecord(id) {
   const r = importRecords.find(x => x.id === id);
   if (!r) return;
+  const name = (r.ok ? "运费险账单导入结果_" : "运费险账单导入失败_") + r.id + ".xlsx";
+  if (!r.ok) {
+    const sheet = r.sheet || { head: ["失败原因"], rows: [[r.info]] };
+    const fileLevel = !sheet.head || sheet.head.length < HEADERS.length;
+    saveFailureXlsx(name, fileLevel ? [] : sheet.rows, fileLevel ? ((sheet.rows[0] && sheet.rows[0][0]) || r.info) : "");
+    return;
+  }
   const head = r.sheet ? r.sheet.head : ["导入结果"];
   const rows = r.sheet ? r.sheet.rows : [[r.info]];
-  const name = (r.ok ? "运费险账单导入结果_" : "运费险账单导入失败_") + r.id + ".xlsx";
-  saveXlsx(name, head, rows);
+  saveXlsx(name, "导入结果", head, rows);
 }
 async function submitImport() {
   const monthEl = document.getElementById("imp-month");
@@ -935,7 +1012,7 @@ async function inspectFile(buf, month, code) {
   const valid = data.length - skipped - bad;
   if (!bad && valid === 0) return failFile("没有可导入的费用明细");
   if (bad) {
-    return { ok:false, info: "导入失败：共 " + data.length + " 行，" + bad + " 行未通过。整文件不生成账单。", sheet: { head: HEADERS.concat(["失败原因"]), rows: out.filter(r => r[22]) } };
+    return { ok:false, info: "导入失败：共 " + data.length + " 行，" + bad + " 行未通过。整文件不生成账单。", sheet: { head: HEADERS.concat(["失败原因"]), rows: out } };
   }
   return { ok:true, info: "导入共 " + data.length + " 行，有效数据 " + valid + " 行" + (skipped ? "，跳过应付金额为 0 的 " + skipped + " 行" : "") + "。已按分组生成运费险应付账单。", sheet: { head:["导入结果"], rows:[["有效数据 " + valid + " 行"]] } };
 }
@@ -1057,25 +1134,84 @@ function concat(parts) {
 }
 function xmlEsc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 function colName(i) { let s = "", n = i + 1; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
-function sheetXml(head, rows) {
-  const all = [head].concat(rows);
-  const body = all.map((r, ri) => `<row r="${ri+1}">` + r.map((c, ci) => `<c r="${colName(ci)}${ri+1}" t="inlineStr"><is><t>${xmlEsc(c)}</t></is></c>`).join("") + `</row>`).join("");
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData></worksheet>`;
+function cellXml(text, col, row, style) {
+  return `<c r="${colName(col)}${row}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(text == null ? "" : text)}</t></is></c>`;
 }
-function saveXlsx(name, head, rows) {
-  const enc = s => new TextEncoder().encode(s);
-  const bytes = zipStore([
-    { name: "[Content_Types].xml", data: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>') },
-    { name: "_rels/.rels", data: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') },
-    { name: "xl/workbook.xml", data: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="失败文件" sheetId="1" r:id="rId1"/></sheets></workbook>') },
-    { name: "xl/_rels/workbook.xml.rels", data: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>') },
-    { name: "xl/worksheets/sheet1.xml", data: enc(sheetXml(head, rows)) }
-  ]);
+function worksheetXml(rows, widths) {
+  const cols = widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("");
+  const body = rows.map((r, ri) => `<row r="${ri + 1}">` + r.map((c, ci) => cellXml(c.text, ci, ri + 1, c.s)).join("") + `</row>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetFormatPr defaultRowHeight="16"/><cols>${cols}</cols><sheetData>${body}</sheetData></worksheet>`;
+}
+function styledRow(texts, styleOf) {
+  return texts.map((text, i) => ({ text: text == null ? "" : String(text), s: styleOf(i, text) }));
+}
+function templateSheetRows(dataRows, fileMsg) {
+  const head = styledRow(HEADERS.concat(["失败原因"]), i => i < 22 && REQUIRED[i] ? 1 : 0);
+  const req = styledRow(REQ.concat([""]), i => i < 22 && REQUIRED[i] ? 1 : 0);
+  const data = (dataRows || []).map(r => {
+    const cells = HEADERS.map((_, i) => r[i] == null ? "" : String(r[i]));
+    cells.push(r.length > 22 && r[22] != null ? String(r[22]) : "");
+    return styledRow(cells, () => 0);
+  });
+  if (fileMsg && !data.some(r => r[22] && r[22].text)) {
+    const blank = styledRow(HEADERS.map(() => "").concat([fileMsg]), () => 0);
+    if (!data.length) data.push(blank);
+    else data[0][22] = { text: fileMsg, s: 0 };
+  }
+  return [head, req].concat(data);
+}
+function exampleSheetRows() {
+  const black = () => 0;
+  const blue = () => 2;
+  return [
+    styledRow(["字段"].concat(HEADERS), black),
+    styledRow(["要求"].concat(REQ), black),
+    styledRow(["详细说明"].concat(EXAMPLE_DETAIL), black),
+    styledRow(["示例"].concat(EXAMPLE_ROW), blue),
+    styledRow(["提示汇总"].concat(EXAMPLE_TIPS), black)
+  ];
+}
+const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="10"/><name val="宋体"/></font><font><sz val="10"/><color rgb="FFFF0000"/><name val="宋体"/></font><font><sz val="10"/><color rgb="FF0070C0"/><name val="宋体"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs></styleSheet>`;
+function saveBlob(name, bytes) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
   a.download = name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+function saveFailureXlsx(name, dataRows, fileMsg) {
+  const enc = s => new TextEncoder().encode(s);
+  const widths = [15,13,23,21,17,29,21,17,15,11,15,13,13,17,13,11,13,19,17,13,13,23,36];
+  const exampleWidths = [12].concat(HEADERS.map(() => 28));
+  const types = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+  const book = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="模板" sheetId="1" r:id="rId1"/><sheet name="示例" sheetId="2" r:id="rId2"/></sheets></workbook>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const bytes = zipStore([
+    { name: "[Content_Types].xml", data: enc(types) },
+    { name: "_rels/.rels", data: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') },
+    { name: "xl/workbook.xml", data: enc(book) },
+    { name: "xl/_rels/workbook.xml.rels", data: enc(rels) },
+    { name: "xl/styles.xml", data: enc(XLSX_STYLES) },
+    { name: "xl/worksheets/sheet1.xml", data: enc(worksheetXml(templateSheetRows(dataRows, fileMsg), widths)) },
+    { name: "xl/worksheets/sheet2.xml", data: enc(worksheetXml(exampleSheetRows(), exampleWidths)) }
+  ]);
+  saveBlob(name, bytes);
+}
+function sheetXml(head, rows) {
+  const all = [head].concat(rows);
+  const body = all.map((r, ri) => `<row r="${ri+1}">` + r.map((c, ci) => `<c r="${colName(ci)}${ri+1}" t="inlineStr"><is><t>${xmlEsc(c)}</t></is></c>`).join("") + `</row>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData></worksheet>`;
+}
+function saveXlsx(name, sheetName, head, rows) {
+  const enc = s => new TextEncoder().encode(s);
+  const bytes = zipStore([
+    { name: "[Content_Types].xml", data: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>') },
+    { name: "_rels/.rels", data: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') },
+    { name: "xl/workbook.xml", data: enc(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xmlEsc(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`) },
+    { name: "xl/_rels/workbook.xml.rels", data: enc('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>') },
+    { name: "xl/worksheets/sheet1.xml", data: enc(sheetXml(head, rows)) }
+  ]);
+  saveBlob(name, bytes);
 }
 
 render();
