@@ -70,6 +70,18 @@
   .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
   .btn.green { background: var(--green); border-color: var(--green); color: #fff; }
   .btn.danger { color: var(--red); border-color: #ffccc7; background: #fff; }
+  .btn.is-off { color: #bfbfbf; background: #f5f5f5; border-color: #f0f0f0; cursor: not-allowed; }
+  .btn.primary.is-off { color: #fff; background: #b7d4ff; border-color: #b7d4ff; }
+  .btn.danger.is-off { color: #ffccc7; background: #fff; border-color: #f5f5f5; }
+  .tip-wrap { position: relative; display: inline-flex; }
+  .tip { display: none; position: absolute; z-index: 6; top: calc(100% + 6px); right: 0; width: max-content; max-width: 280px; padding: 8px 10px; background: rgba(0,0,0,.78); color: #fff; border-radius: 6px; font-size: 12px; line-height: 1.5; white-space: normal; text-align: left; }
+  .tip-wrap:hover .tip, .tip-wrap.open .tip { display: block; }
+  .combo { position: relative; margin-top: 4px; }
+  .combo input { width: 100%; height: 32px; border: 1px solid var(--border); border-radius: 6px; padding: 0 8px; }
+  .combo-list { position: absolute; left: 0; right: 0; top: 36px; background: #fff; border: 1px solid #d9d9d9; border-radius: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.08); max-height: 180px; overflow: auto; z-index: 3; }
+  .combo-list button { display: block; width: 100%; text-align: left; border: 0; background: #fff; padding: 8px 10px; cursor: pointer; }
+  .combo-list button:hover, .combo-list button.on { background: #e6f4ff; }
+  .combo-empty { padding: 8px 10px; color: #8c8c8c; }
   .btn.link { border: 0; background: transparent; color: var(--blue); padding: 0 4px; height: auto; }
   .btn.ghost { border: 0; background: transparent; color: #595959; }
   .tag-new { display: inline-block; margin-left: 6px; padding: 0 6px; height: 18px; line-height: 18px; border-radius: 4px; background: var(--blue-bg); color: var(--blue); font-size: 12px; }
@@ -146,6 +158,20 @@
   .tabs { display: flex; background: #fff; border-radius: 4px 4px 0 0; padding: 0 8px; border-bottom: 1px solid var(--line); }
   .tabs button { height: 42px; border: 0; background: transparent; padding: 0 16px; color: #595959; }
   .tabs button.on { color: var(--blue); box-shadow: inset 0 -2px 0 var(--blue); }
+  .filters.stack { grid-template-columns: repeat(7, minmax(0, 1fr)); padding-bottom: 8px; }
+  .filters.stack .f { flex-direction: column; align-items: stretch; gap: 4px; }
+  .filters.stack .f label { width: auto; text-align: left; color: #1f1f1f; white-space: normal; line-height: 1.3; }
+  .filters.stack .span2 { grid-column: span 2; }
+  .filter-bar { display: flex; justify-content: flex-end; gap: 8px; padding: 0 16px 12px; }
+  .range { display: flex; align-items: center; gap: 6px; }
+  .range input { flex: 1; min-width: 0; }
+  .icon-btn { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 6px; background: #fff; display: inline-grid; place-items: center; color: #595959; }
+  .pin { margin-left: auto; color: #bfbfbf; font-size: 12px; }
+  .col-sub { margin-left: 8px; color: #8c8c8c; font-size: 12px; font-weight: 400; }
+  th.ops, td.ops { position: sticky; right: 0; }
+  th.ops { background: #fafafa; z-index: 2; }
+  td.ops { background: #fff; z-index: 1; }
+  tr:hover td.ops { background: #fafafa; }
 </style>
 </head>
 <body>
@@ -169,55 +195,53 @@
 <div id="mask"></div>
 <div id="toast"></div>
 <script>
-const HEADERS = ["账单月份","支付状态","服务商/供应商编码","费用付款组织编码","期望付款日期","店铺域名","费用发生组织编码","平台订单号","费用类型","原币","运费险金额","税费金额","返佣比例","返佣金额(原币)","原币金额","汇率","应付币别","应付运费险金额","应付税费金额","返佣金额","应付金额","业务时间"];
-const REQ = ["必填，输入，6位年月，如202610","必填，单选","必填，输入","必填，输入","未付款必填，输入，YYYY-MM-DD","必填，输入","必填，输入","必填，输入，最多64个字符","必填，单选","必填，输入","必填，输入，最多6位小数","选填，输入，最多6位小数","选填，输入","选填，输入，最多6位小数","必填，输入，最多6位小数","必填，输入，大于0","必填，输入","必填，输入，最多6位小数","选填，输入，最多6位小数","选填，输入，最多6位小数","必填，输入，最多6位小数，不能为0","必填，输入，YYYY-MM-DD HH:mm:ss"];
-const REQUIRED = [1,1,1,1,1,1,1,1,1,1,1,0,0,0,1,1,1,1,0,0,1,1];
-const EXAMPLE_ROW = ["202610","未付款","GYS-A-00000000","STYYAB0000","2026-11-15","ddubk0-dk.myshopify.com","STYYAB0000","ORDER-1001","运费险支出","USD","10","0","40%","4","6","1","USD","10","0","4","6","2026-10-19 08:00:00"];
+const HEADERS = ["账单月份","服务商/供应商编码","费用付款组织编码","期望付款日期","店铺编码","费用发生组织编码","平台订单号","费用类型","原币","运费险金额","税费金额","返佣比例","返佣金额(原币)","原币金额","汇率","应付币别","应付运费险金额","应付税费金额","返佣金额","应付金额","业务时间"];
+const REQ = ["必填，输入，6位年月，如202610","必填，输入","必填，输入","条件必填，运费险-申请付款时必填，YYYY-MM-DD","必填，输入","必填，输入","必填，输入，最多64个字符","必填，单选","必填，输入","必填，输入，最多6位小数","必填，输入，最多6位小数","必填，输入","必填，输入，最多6位小数","必填，输入，最多6位小数","必填，输入，大于0","必填，输入","必填，输入，最多6位小数","必填，输入，最多6位小数","必填，输入，最多6位小数","必填，输入，最多6位小数，不能为0","必填，输入，YYYY-MM-DD HH:mm:ss"];
+const REQUIRED = [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1];
+const EXAMPLE_ROW = ["202610","GYS-A-00000000","STYYAB0000","2026-11-15","SHOP1001","STYYAB0000","ORDER-1001","运费险支出","USD","10","0","40%","4","6","1","USD","10","0","4","6","2026-10-19 08:00:00"];
 const EXAMPLE_DETAIL = [
   "1、账单所属月份，格式 YYYYMM\n2、必须与导入页面所选账单月份相同，且小于等于当前月\n3、按供应商账单期间填写，不按订单创建月份改",
-  "1、这张账单是否已经付给服务商\n2、只能输入指定选项，选项值：已付款、未付款",
   "1、主数据供应商编码。不填名称，不填金蝶编码\n2、必须与导入页面所选供应商的供应商编码相同",
   "1、公司主体的公司编号，不填公司名称\n2、须为启用的公司主体",
-  "1、支付状态为未付款时必填，已付款可空\n2、格式 YYYY-MM-DD\n3、同一张账单内各行必须相同。分组键：支付状态、账单月份、服务商/供应商编码、费用付款组织编码、应付币别",
-  "1、店铺后台域名，不要带 https:// 和路径\n2、小棉花填 Shop Domain，天堂鸟填 Admin Domain。Shop Domain 也能匹配\n3、系统按域名匹配启用的店铺",
+  "1、条件必填。导入参数的业务场景为运费险-申请付款时必填，运费险-信用卡扣款可空\n2、格式 YYYY-MM-DD\n3、同一张账单内各行必须相同。分组键：账单月份、服务商/供应商编码、费用付款组织编码、应付币别。业务场景取导入页面所选，不在模板里填",
+  "1、店铺主数据的店铺编码\n2、须匹配到唯一且启用的店铺\n3、费用发生组织须与该店铺的销售组织一致",
   "1、店铺所属销售组织的公司编号\n2、须与店铺主数据一致，且公司主体启用\n3、可以和费用付款组织不同，不会另生成关联交易账单",
   "1、小棉花填订单编号\n2、天堂鸟填 Store Order ID",
   "1、只能输入指定选项，选项值：运费险支出、运费险退款、赔付\n2、小棉花：Premium 大于 0 填运费险支出，小于 0 填运费险退款\n3、天堂鸟：NEW 填运费险支出，CANNEL 填运费险退款；赔付清单全部填赔付\n4、系统不识别英文",
   "1、交易币种编码，如 USD、EUR\n2、小棉花默认 USD，天堂鸟填 Order Currency\n3、须为启用的币种。可以与应付币别不同",
   "1、原币运费险金额。支出大于 0，退款小于 0，赔付小于 0，不能为 0\n2、小棉花填 Premium\n3、天堂鸟：支出 = Fees；退款 = -Credits；赔付 = -Payout Amount",
-  "1、空按 0\n2、支出大于等于 0，退款小于等于 0，赔付必须为 0\n3、小棉花填 0\n4、天堂鸟：支出 = Tax；退款 = -Tax Credits；赔付 = 0",
-  "1、空按 0。可填 40% 或 0.4\n2、赔付必须为 0。原币与结算共用这一列\n3、小棉花取汇总 Commission Percentage\n4、天堂鸟取 Coverage: WFD Processing Fee Rate",
-  "1、空且填了返佣比例时，系统按运费险金额×返佣比例回填，四舍五入保留6位小数\n2、小棉花 = Premium × Commission Percentage\n3、天堂鸟：支出 = 比例 × Fees；退款 = 比例 × (-Credits)；赔付 = 0",
+  "1、必填。没有税费填 0\n2、支出大于等于 0，退款小于等于 0，赔付必须为 0\n3、小棉花填 0\n4、天堂鸟：支出 = Tax；退款 = -Tax Credits；赔付 = 0",
+  "1、必填。必须是百分数，如 40% 或 0%。不接受 0.4，也不接受不带百分号的 40\n2、没有返佣填 0%。赔付必须为 0%。原币与结算共用这一列\n3、小棉花取汇总 Commission Percentage，写成百分数\n4、天堂鸟取 Coverage: WFD Processing Fee Rate，写成百分数",
+  "1、必填。没有返佣填 0。填了返佣比例时须等于运费险金额×返佣比例，四舍五入保留6位小数\n2、小棉花 = Premium × Commission Percentage\n3、天堂鸟：支出 = 比例 × Fees；退款 = 比例 × (-Credits)；赔付 = 0",
   "1、必须等于 运费险金额 + 税费金额 - 返佣金额(原币)，差额不超过 0.000001",
   "1、原币兑换结算币种的汇率，最多 8 位小数，必须大于 0\n2、只备查，不参与应付金额轧差\n3、小棉花、天堂鸟填 Exchange rate。赔付表为 Exchange Rate",
   "1、结算币种编码。拆分账单按这一列\n2、小棉花默认 USD，天堂鸟填 Settlement Currency\n3、须为启用的币种，可以与原币不同",
   "1、支出大于 0，退款小于 0，赔付小于 0\n2、小棉花 = Premium × Exchange rate\n3、天堂鸟：支出 = Settlement Fees；退款 = -Settlement Credits；赔付 = -Reimbursement Amount",
-  "1、空按 0。支出大于等于 0，退款小于等于 0，赔付必须为 0\n2、小棉花填 0\n3、天堂鸟：支出 = Settlement Tax；退款 = -Settlement Tax Credits；赔付 = 0",
-  "1、结算返佣。空且填了返佣比例时，系统按应付运费险金额×返佣比例回填，四舍五入保留6位小数\n2、小棉花 = Premium × Commission Percentage × Exchange rate\n3、天堂鸟支出和退款 = Coverage: WFD Net Processing Fee；赔付 = 0",
+  "1、必填。没有税费填 0。支出大于等于 0，退款小于等于 0，赔付必须为 0\n2、小棉花填 0\n3、天堂鸟：支出 = Settlement Tax；退款 = -Settlement Tax Credits；赔付 = 0",
+  "1、必填。没有返佣填 0。填了返佣比例时须等于应付运费险金额×返佣比例，四舍五入保留6位小数\n2、小棉花 = Premium × Commission Percentage × Exchange rate\n3、天堂鸟支出和退款 = Coverage: WFD Net Processing Fee；赔付 = 0",
   "1、必须等于 应付运费险金额 + 应付税费金额 - 返佣金额，差额不超过 0.000001\n2、为 0 的行不要导入。天堂鸟 Amount Due = 0 的订单滤掉\n3、天堂鸟支出和退款可对照 Amount Due；赔付填 -Reimbursement Amount\n4、不用原币金额乘汇率去改应付金额",
   "1、支出取创建时间，退款取取消时间，赔付取赔付完成时间\n2、不要求落在账单月份内，不换算时区\n3、小棉花：支出 Created At；退款 Cancelled At\n4、天堂鸟：支出 Contract Creation Time(UTC)；退款 Contract Cancellation Time(UTC)；赔付 Claim Resolved Time (UTC)"
 ];
 const EXAMPLE_TIPS = [
   "1、请输入账单月份\n2、账单月份不合法\n3、账单月份与导入参数不一致",
-  "1、请输入支付状态\n2、支付状态只允许已付款、未付款",
   "1、请输入服务商/供应商编码\n2、服务商/供应商编码与导入参数不一致\n3、服务商/供应商编码不存在或未启用",
   "1、请输入费用付款组织编码\n2、费用付款组织编码不存在或未启用",
-  "1、未付款请输入期望付款日期\n2、期望付款日期不是合法日期\n3、同一账单的期望付款日期不一致",
-  "1、请输入店铺域名\n2、店铺域名不存在或未启用\n3、店铺域名匹配到多条店铺",
+  "1、运费险-申请付款请输入期望付款日期\n2、期望付款日期不是合法日期\n3、同一账单的期望付款日期不一致",
+  "1、请输入店铺编码\n2、店铺编码不存在或未启用\n3、店铺编码匹配到多条店铺",
   "1、请输入费用发生组织编码\n2、费用发生组织编码不存在或未启用\n3、费用发生组织与店铺所属销售组织不一致",
-  "1、请输入平台订单号\n2、平台订单号超过64个字符\n3、文件内重复：店铺+平台订单号+费用类型+运费险金额\n4、已存在正常运费险费用明细",
+  "1、请输入平台订单号\n2、平台订单号超过64个字符\n3、文件内重复：店铺编码+平台订单号+费用类型+运费险金额\n4、已存在正常运费险费用明细",
   "1、请输入费用类型\n2、费用类型只允许运费险支出、运费险退款、赔付",
   "1、请输入原币\n2、币种不存在或未启用",
   "1、请输入运费险金额\n2、运费险金额不是合法金额\n3、运费险金额最多6位小数\n4、运费险支出的运费险金额必须大于 0\n5、运费险退款的运费险金额必须小于 0\n6、赔付的运费险金额必须小于 0",
-  "1、税费金额不是合法金额\n2、税费金额最多6位小数\n3、赔付的税费金额必须为 0",
-  "1、返佣比例必须在 0 到 100% 之间\n2、返佣比例最多 6 位小数\n3、赔付的返佣比例必须为 0",
-  "1、返佣金额(原币)不是合法金额\n2、返佣金额(原币)与运费险金额×返佣比例不一致\n3、赔付的返佣金额(原币)必须为 0",
+  "1、请输入税费金额\n2、税费金额不是合法金额\n3、税费金额最多6位小数\n4、赔付的税费金额必须为 0",
+  "1、请输入返佣比例\n2、返佣比例必须是百分数格式，如 40%\n3、返佣比例必须在 0% 到 100% 之间\n4、返佣比例最多 6 位小数\n5、赔付的返佣比例必须为 0%",
+  "1、请输入返佣金额(原币)\n2、返佣金额(原币)不是合法金额\n3、返佣金额(原币)与运费险金额×返佣比例不一致\n4、赔付的返佣金额(原币)必须为 0",
   "1、请输入原币金额\n2、原币金额不是合法金额\n3、原币金额与运费险金额+税费金额-返佣金额(原币)不一致",
   "1、请输入汇率\n2、汇率必须大于 0\n3、汇率最多 8 位小数\n4、汇率不是合法金额",
   "1、请输入应付币别\n2、币种不存在或未启用",
   "1、请输入应付运费险金额\n2、应付运费险金额不是合法金额\n3、运费险支出的应付运费险金额必须大于 0\n4、运费险退款的应付运费险金额必须小于 0\n5、赔付的应付运费险金额必须小于 0",
-  "1、应付税费金额不是合法金额\n2、赔付的应付税费金额必须为 0",
-  "1、返佣金额不是合法金额\n2、返佣金额与应付运费险金额×返佣比例不一致\n3、赔付的返佣金额必须为 0",
+  "1、请输入应付税费金额\n2、应付税费金额不是合法金额\n3、赔付的应付税费金额必须为 0",
+  "1、请输入返佣金额\n2、返佣金额不是合法金额\n3、返佣金额与应付运费险金额×返佣比例不一致\n4、赔付的返佣金额必须为 0",
   "1、请输入应付金额\n2、应付金额不是合法金额\n3、应付金额与应付运费险金额+应付税费金额-返佣金额不一致",
   "1、请输入业务时间\n2、业务时间不是合法日期"
 ];
@@ -237,13 +261,13 @@ const LIST_COLS = [
   ["related","是否关联交易",false],["payType","付款类型",false],["payMethod","付款方式",false],
   ["billNature","账单性质",false],["applyNo","付款申请单号",false],["applyStatus","付款申请状态",false],
   ["settlePeriod","结账期间",false],["settleStatus","结账状态",false],["settleTime","结账时间",false],
-  ["settleUser","结账操作人",false],["redFlush","是否红冲",false],["redTime","红冲时间",false],
+  ["settleUser","结账操作人",false],["importTaskId","导入任务ID",false],["redFlush","是否红冲",false],["redTime","红冲时间",false],
   ["relatedBill","关联账单号",false],["remark","备注",false]
 ].map(([key,label,on]) => ({key,label,on}));
 
 const bills = [
   {
-    id: "APB202612100008", type: "运费险", scene: "运费险-待付款", billStatus: "正常",
+    id: "APB202612100008", type: "运费险", scene: "运费险-申请付款", billStatus: "正常",
     payStatus: "待付款", verify: "待核销", settle: "-", returnType: "-", returnFrom: "-", returnPay: "-", refundWay: "-",
     sourceNo: "-", start: "2026-10-01", end: "2026-10-31", created: "2026-12-10 17:20:11",
     supplier: "小棉花保险服务有限公司", supplierCode: "GYS-A-10086001",
@@ -252,7 +276,7 @@ const bills = [
     writtenOff: "0.000000", unwritten: "6.000000",
     reason: "小棉花保险服务有限公司202610运费险账单支付", remark: "-",
     submitter: "周强", jobNo: "LT5783", dept: "业财组", expect: "2026-11-15",
-    applyStatus: "正常", applyNo: "PA202612100088", related: "否",
+    applyStatus: "未生成", applyNo: "-", hesi: "未推送", related: "否", importTaskId: "100312",
     payType: "正常付款", payMethod: "银行卡支付", payActual: "-", purchaseMode: "-",
     billNature: "正常", relatedBill: "-", redFlush: "否", redTime: "-",
     upstream: "-", attach: "可上传，不超过 10 个", contract: "-", invoice: "-",
@@ -264,8 +288,8 @@ const bills = [
     ]
   },
   {
-    id: "APB202612100009", type: "运费险", scene: "运费险-待付款", billStatus: "正常",
-    payStatus: "待付款", verify: "待核销", settle: "-", returnType: "-", returnFrom: "-", returnPay: "-", refundWay: "-",
+    id: "APB202612100009", type: "运费险", scene: "运费险-申请付款", billStatus: "正常",
+    payStatus: "付款失败", verify: "待核销", settle: "-", returnType: "-", returnFrom: "-", returnPay: "-", refundWay: "-",
     sourceNo: "-", start: "2026-10-01", end: "2026-10-31", created: "2026-12-10 17:22:40",
     supplier: "Seel Technologies", supplierCode: "GYS-A-10086088",
     payOrg: "天堂鸟科技有限公司", payOrgCode: "STYYAB0018", currency: "USD",
@@ -273,7 +297,7 @@ const bills = [
     writtenOff: "0.000000", unwritten: "24.100000",
     reason: "Seel Technologies202610运费险账单支付", remark: "-",
     submitter: "周强", jobNo: "LT5783", dept: "业财组", expect: "2026-11-20",
-    applyStatus: "已作废", applyNo: "PA202612100089", rejectReason: "合思审批不通过", related: "否",
+    applyStatus: "已作废", applyNo: "PA202612100089", hesi: "驳回", rejectReason: "合思审批不通过", related: "否", importTaskId: "100312",
     payType: "正常付款", payMethod: "银行卡支付", payActual: "-", purchaseMode: "-",
     billNature: "正常", relatedBill: "-", redFlush: "否", redTime: "-",
     upstream: "-", attach: "可上传，不超过 10 个", contract: "-", invoice: "-",
@@ -290,7 +314,7 @@ const bills = [
     ]
   },
   {
-    id: "APB202612100010", type: "运费险", scene: "运费险-已付款", billStatus: "正常",
+    id: "APB202612100010", type: "运费险", scene: "运费险-信用卡扣款", billStatus: "正常",
     payStatus: "待付款", verify: "待核销", settle: "-", returnType: "-", returnFrom: "-", returnPay: "-", refundWay: "-",
     sourceNo: "-", start: "2026-10-01", end: "2026-10-31", created: "2026-12-10 17:25:03",
     supplier: "Seel Technologies", supplierCode: "GYS-A-10086088",
@@ -299,8 +323,9 @@ const bills = [
     writtenOff: "0.000000", unwritten: "920.180000",
     reason: "Seel Technologies202610运费险账单支付", remark: "-",
     submitter: "周强", jobNo: "LT5783", dept: "业财组", expect: "-",
-    applyStatus: "不生成", applyNo: "-", related: "否",
-    payType: "正常付款", payMethod: "银行卡支付", payActual: "-", purchaseMode: "-",
+    applyStatus: "正常", applyNo: "PA202612100090", hesi: "不推送", related: "否", importTaskId: "100312",
+    payDocNo: "PY202612100010", payDocStatus: "待核对",
+    payType: "正常付款", payMethod: "信用卡扣款", payActual: "-", purchaseMode: "-",
     billNature: "正常", relatedBill: "-", redFlush: "否", redTime: "-",
     upstream: "-", attach: "-", contract: "-", invoice: "-",
     settlePeriod: "-", settleStatus: "未结账", settleTime: "-", settleUser: "-",
@@ -337,11 +362,11 @@ let filtersOpen = false;
 let colState = Object.fromEntries(LIST_COLS.map(c => [c.key, c.on]));
 let toastTimer;
 let taskSeq = 100320;
-const importState = { month: "2026-11", supplier: "", file: null };
+const importState = { month: "2026-11", supplier: "", scene: "", file: null };
 let importRecords = [
   rec("100312","2026-10","周强(LT5783)","2026-12-10 17:26:18",true,"导入共 128 行，有效数据 126 行，跳过应付金额为 0 的 2 行。生成账单 2 张。","2026-12-10 17:26:40", null),
   rec("100298","2026-09","周强(LT5783)","2026-12-09 11:03:22",false,"导入失败：表头与运费险账单导入模板不一致","2026-12-09 11:03:25", { head:["失败原因"], rows:[["表头与运费险账单导入模板不一致"]] }),
-  rec("100274","2026-10","段定河(LT5151)","2026-12-08 15:41:06",false,"导入失败：服务商/供应商编码与导入参数不一致；店铺域名不存在或未启用","2026-12-08 15:41:19", { head: HEADERS.concat(["失败原因"]), rows:[HEADERS.map(()=>"示例行").concat(["服务商/供应商编码与导入参数不一致；店铺域名不存在或未启用"])] }),
+  rec("100274","2026-10","段定河(LT5151)","2026-12-08 15:41:06",false,"导入失败：服务商/供应商编码与导入参数不一致；店铺编码不存在或未启用","2026-12-08 15:41:19", { head: HEADERS.concat(["失败原因"]), rows:[HEADERS.map(()=>"示例行").concat(["服务商/供应商编码与导入参数不一致；店铺编码不存在或未启用"])] }),
   rec("100251","2026-08","周强(LT5783)","2026-11-28 09:12:44",true,"导入共 86 行，有效数据 86 行。生成账单 1 张。","2026-11-28 09:13:02", null),
   rec("100246","2026-08","周强(LT5783)","2026-11-27 18:02:11",true,"导入共 40 行，有效数据 40 行。生成账单 1 张。","2026-11-27 18:02:30", null)
 ];
@@ -470,7 +495,7 @@ function renderBills() {
     <div class="filters">
       ${field("应付账单号", `<input id="f-no" placeholder="请输入应付账单号" value="${esc(f.kw)}" />`)}
       ${field("账单类型", sel("f-type", f.type, ["运费险","关联交易","物流"], "请选择账单类型"))}
-      ${field("业务场景类型", sel("f-scene", f.scene, ["运费险-待付款","运费险-已付款","物流小包账单-待付款"], "请选择业务场景类型"))}
+      ${field("业务场景类型", sel("f-scene", f.scene, ["运费险-申请付款","运费险-信用卡扣款","物流小包账单-待付款"], "请选择业务场景类型"))}
       ${field("采购单结算方式", sel("f-settle", f.settle, ["账期","账期日","现结"], "请选择采购单结算方式"))}
       ${field("退货单类型", sel("f-returnType", f.returnType, ["仅退款","退货退款"], "请选择退货单类型"))}
       ${field("退货单退货来源", sel("f-returnFrom", f.returnFrom, ["在途退","上架退","库存退（滞销退）"], "请选择退货单退货来源"))}
@@ -482,7 +507,7 @@ function renderBills() {
       ${field("费用付款组织", `<input id="f-org" placeholder="请输入" value="${esc(f.payOrg)}" />`)}
       ${field("付款类型", sel("f-payType", f.payType, ["正常付款","预付款","预付全款"], "请选择付款类型"))}
       ${field("付款方式", sel("f-payMethod", f.payMethod, ["银行卡支付","beepay"], "请选择付款方式"))}
-      ${field("账单付款状态", sel("f-payStatus", f.payStatus, ["待付款","付款中","部分付款","全部付款","无需付款"], "请选择账单付款状态"))}
+      ${field("账单付款状态", sel("f-payStatus", f.payStatus, ["待付款","付款中","付款失败","部分付款","全部付款","无需付款"], "请选择账单付款状态"))}
       ${more}
     </div>
     <div class="toolbar">
@@ -515,9 +540,10 @@ function kvGrid(pairs) {
 function canOperate(b) {
   const reasons = [];
   if (b.type !== "运费险") reasons.push("账单类型须为运费险");
-  if (b.scene !== "运费险-待付款") reasons.push("业务场景类型须为运费险-待付款");
-  if (b.applyStatus !== "已作废") reasons.push("关联付款申请须为已作废");
+  if (b.scene !== "运费险-申请付款") reasons.push("业务场景类型须为运费险-申请付款");
+  if (b.applyStatus === "正常") reasons.push("已有状态正常的付款申请");
   if (b.billStatus !== "正常") reasons.push("账单状态须为正常");
+  if (!(b.payStatus === "待付款" || b.payStatus === "付款失败")) reasons.push("付款状态须为待付款或付款失败");
   return reasons;
 }
 function guard(id) {
@@ -531,30 +557,40 @@ function guard(id) {
   return b;
 }
 
+function actionBtn(id, label, cls, reasons) {
+  if (!reasons.length) return `<button class="btn ${cls}" id="${id}" type="button">${label}</button>`;
+  const tip = reasons.join("；");
+  return `<span class="tip-wrap"><button class="btn ${cls} is-off" id="${id}" type="button">${label}</button><span class="tip">${esc(tip)}</span></span>`;
+}
 function renderDetail() {
   const b = bill(view.id);
-  const operable = canOperate(b).length === 0;
-  const actions = operable ? `
-    <button class="btn" id="btn-edit">编辑</button>
-    <button class="btn" id="btn-account">更新收款信息</button>
-    <button class="btn primary" id="btn-apply">生成付款申请单</button>
-    <button class="btn danger" id="btn-void">作废应付账单</button>` : "";
+  const reasons = canOperate(b);
+  const operable = reasons.length === 0;
+  const actions = (b.type === "运费险" ? `<button class="btn" id="btn-log" type="button">操作日志</button>` : "")
+    + actionBtn("btn-edit", "编辑", "", reasons)
+    + actionBtn("btn-account", "更新收款信息", "", reasons)
+    + actionBtn("btn-apply", "生成付款申请单", "primary", reasons)
+    + actionBtn("btn-void", "作废应付账单", "danger", reasons);
   const hint = b.type !== "运费险"
-    ? `<div class="banner">账单类型不是运费险。编辑、更新收款信息、生成付款申请单、作废应付账单不展示。</div>`
-    : b.scene === "运费险-已付款"
-      ? `<div class="banner">已付款不生成付款申请，付款状态保持待付款。信用卡流水对上一条后才生成收付退款单。不满足编辑、更新收款信息、生成付款申请、作废的前置条件，按钮不展示。</div>`
+    ? `<div class="banner">账单类型不是运费险。编辑、更新收款信息、生成付款申请单、作废应付账单置灰，移入或点击可看原因。</div>`
+    : b.scene === "运费险-信用卡扣款"
+      ? `<div class="banner">导入后自动生成付款申请 ${b.applyNo}，不推合思，合思回写字段没有值。付款申请已生成付款单 ${b.payDocNo || "-"}，核对状态为${b.payDocStatus || "待核对"}。付款单与信用卡交易流水核对后才更新状态并与本账单核销。编辑、更新收款信息、生成付款申请、作废置灰，移入或点击可看原因。</div>`
+      : b.applyStatus === "未生成" || b.applyNo === "-"
+        ? `<div class="banner">运费险-申请付款导入后不自动生成付款申请。请先上传账单附件，再手动生成付款申请单。生成后才提交合思。合思驳回后，账单付款状态更新为付款失败。</div>`
+      : operable && b.payStatus === "付款失败"
+        ? `<div class="banner">合思已驳回，账单付款状态为付款失败。账单仍是正常，可以编辑费用付款组织和附件、更新收款信息、重新生成付款申请，或作废这张账单。</div>`
       : operable
         ? `<div class="banner">付款申请已作废，账单仍是正常。可以编辑费用付款组织和附件、更新收款信息、重新生成付款申请，或作废这张账单。已作废的申请不会恢复。</div>`
         : b.billStatus !== "正常"
-          ? `<div class="banner">账单已作废。不能再编辑、更新收款信息或生成付款申请，按钮不展示。</div>`
-          : `<div class="banner">待付款账单已自动生成付款申请 ${b.applyNo}，状态为${b.applyStatus}。申请未作废前，不展示编辑、更新收款信息、生成付款申请、作废。</div>`;
+          ? `<div class="banner">账单已作废。编辑、更新收款信息、生成付款申请、作废置灰，移入或点击可看原因。</div>`
+          : `<div class="banner">已手动生成付款申请 ${b.applyNo}，状态为${b.applyStatus}，并提交合思。申请未作废前，编辑、更新收款信息、生成付款申请、作废置灰，移入或点击可看原因。</div>`;
   const base = [
     ["业务场景类型", b.scene], ["账单号", b.id], ["账单类型", b.type], ["来源单据号", b.sourceNo],
     ["账单生成时间", b.created], ["账单所属期间", b.start + " 至 " + b.end], ["服务商名称", b.supplier], ["供应商code", b.supplierCode],
     ["费用付款组织名称", b.payOrg], ["费用付款组织code", b.payOrgCode], ["应付币种", b.currency], ["应付金额", b.amount],
     ["税率", b.taxRate], ["账单附件", b.attach], ["合同", b.contract], ["发票", b.invoice],
     ["消费事由", b.reason], ["备注", b.remark], ["期望支付日期", b.expect], ["上游对账单", b.upstream],
-    ["提交人", b.submitter], ["提交人钉钉工号", b.jobNo], ["提交人所属部门", b.dept], ["采购模式", b.purchaseMode],
+    ["提交人", b.submitter], ["提交人钉钉工号", b.jobNo], ["提交人所属部门", b.dept], ["导入任务ID", b.importTaskId || "-"], ["采购模式", b.purchaseMode],
     ["采购单结算方式", b.settle], ["退货单类型", b.returnType], ["退货单退货来源", b.returnFrom], ["退货单收款状态", b.returnPay],
     ["退款单收款方式", b.refundWay], ["付款单实际支付方式", b.payActual], ["账单状态", b.billStatus], ["付款单付款类型", b.payType],
     ["账单付款状态", b.payStatus], ["核销状态", b.verify], ["已核销金额", b.writtenOff], ["未核销金额", b.unwritten],
@@ -564,6 +600,8 @@ function renderDetail() {
   ];
   if (b.logistics) base.push(["合同号", b.contractNo || "-"], ["Invoice号", b.invoiceNo || "-"], ["红冲时间", b.redTime], ["付款方式", b.payMethod]);
   else base.push(["红冲时间", b.redTime], ["付款方式", b.payMethod]);
+  if (b.type === "运费险") base.push(["是否推合思", b.hesi || "推送"]);
+  if (b.payDocNo) base.push(["付款单号", b.payDocNo], ["付款单核对状态", b.payDocStatus || "-"]);
   const account = b.account;
   const accPairs = account ? [
     ["付款方式", "银行卡支付"], ["付款类型", "正常付款"], ["供应商账户类型", account.type], ["供应商账户名称", account.name],
@@ -588,7 +626,7 @@ function renderDetail() {
     </div>
     ${hint}
     <div class="section"><h2>账单基本信息</h2>${kvGrid(base)}</div>
-    <div class="section"><h2>收款信息</h2>${b.type==="运费险" && !account ? `<p class="legend">已付款不读取收款账户。未付款按供应商默认启用账户写入，海外账号还要有城市和镇/区。</p>` : ""}${kvGrid(accPairs)}</div>
+    <div class="section"><h2>收款信息</h2>${b.type==="运费险" && !account ? `<p class="legend">运费险-信用卡扣款不读取收款账户。运费险-申请付款按供应商默认启用账户写入，海外账号还要有城市和镇/区。</p>` : ""}${kvGrid(accPairs)}</div>
     <div class="section"><h2>费用明细合计</h2>
       <div class="table-wrap"><table><thead><tr>${sumHead.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>
         ${sumRows.map(r => `<tr>${r.map((c,idx) => idx===r.length-1 ? `<td><button class="btn link" data-kingdee>金蝶单据详情</button></td>` : `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}
@@ -596,69 +634,223 @@ function renderDetail() {
       <div class="pager"><span>共 ${sumRows.length} 条</span><span>10条/页</span><b>1</b></div>
     </div>
     ${b.lines.length ? `<div class="section"><h2>费用明细<span class="tag-new">新增</span></h2>
-      <p class="legend">订单行。金额最多 6 位小数。费用类型为运费险支出、运费险退款、赔付。来源单据号在账单头为空，来源明细号按店铺、平台订单号、费用类型、运费险金额生成。</p>
+      <p class="legend">订单行。金额最多 6 位小数。费用类型为运费险支出、运费险退款、赔付。来源单据号在账单头为空，来源明细号按店铺编码、平台订单号、费用类型、运费险金额生成。</p>
       <div class="table-wrap"><table><thead><tr>${lineHead.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>
         ${b.lines.map(l => `<tr>${lineKeys.map(k => `<td>${esc(l[k])}</td>`).join("")}</tr>`).join("")}
       </tbody></table></div></div>` : ""}
     <div class="section">
       <div class="sec-hd"><h2>收付退款单</h2><button class="btn primary" id="btn-link-refund">关联收付退款单</button></div>
+      ${b.scene === "运费险-信用卡扣款" ? `<p class="legend">付款申请已触发生成付款单。与信用卡交易流水核对后更新付款单状态，再与账单核销。</p>` : b.type === "运费险" ? `<p class="legend">申请付款要等合思付款完成且金额等于剩余金额，才在这里出现收付退款单。</p>` : ""}
       <div class="table-wrap"><table><thead><tr>
         <th>序号</th><th>PMS单据ID</th><th>FMS单据ID</th><th>合思付款单ID</th><th>单据类型</th><th>收款/付款时间</th>
         <th>收款/付款账户名称</th><th>收款/付款账户账号</th><th>退款/付款金额</th><th>退款/付款币种</th><th>结算金额</th><th>结算币种</th>
-      </tr></thead></table></div>
-      <div class="empty"><div class="box"></div>暂无数据</div>
-      <div class="pager"><span>共 0 条</span><span>10条/页</span><b>1</b></div>
+      </tr></thead><tbody>${b.payDocNo ? `<tr><td>1</td><td>-</td><td>${esc(b.payDocNo)}</td><td>-</td><td>付款单</td><td>-</td><td>-</td><td>-</td><td>${esc(b.amount)}</td><td>${esc(b.currency)}</td><td>${esc(b.amount)}</td><td>${esc(b.currency)}</td></tr>` : ""}</tbody></table></div>
+      ${b.payDocNo ? "" : `<div class="empty"><div class="box"></div>暂无数据</div>`}
+      <div class="pager"><span>共 ${b.payDocNo ? 1 : 0} 条</span><span>10条/页</span><b>1</b></div>
     </div>`;
 }
 
-const REFUND_HEAD = ["业务场景","所属平台","来源单据号","合思付款单号","单据类型","PMS退款状态","PMS退款原因","收付退款单号","采购订单号","关联单据号","服务商","账单开始日期","账单结束日期","费用付款组织","费用发生组织","服务商/供应商名称","提交人","收款方/供应商","收款账户类型","收款账户名称","收款账户银行","收款银行支行","收款账号","收款方名称","收款账户国家","付款金额","付款币种","结算金额","结算币种","汇率","汇率（付款币种）","Invoice号","成本中心","结算方式","结算账号","结算路径","结算时间","结算人","附件","审批日期","金蝶推送状态","金蝶推送时间","金蝶单据名称","金蝶单据编码","金蝶单据ID"];
-const APPLY_HEAD = ["付款申请单编码","业务场景类型","单据状态","申请日期","账单开始日期","账单结束日期","来源单编码","提交人","提交人（钉钉工号）","费用付款组织","供应商/服务商","付款类型","付款方式","预计付款时间","结算币种","结算金额","收款账户类型","收款账户名称","开户银行","账号","银行国际代码","银行所在地区","收款人地址","国家/地区","城市","镇/区","收款银行所在国家","合思单据号","审批状态","驳回原因","失败原因","消费事由","备注","税率","税额","不含税金额","合同号","Invoice号","金蝶推送状态","金蝶单据号"];
+const REFUND_COLS = ["业务场景","所属平台","来源单据号","合思付款单号","单据类型","PMS退款状态","PMS退款原因","收付退款单号","平台订单号","采购订单号（PO单）","关联账单号","账单开始日期","账单结束日期","费用付款组织/采购组织","费用付款组织编码","费用发生组织/店铺主体","费用发生组织编码","服务商/供应商名称","服务商/供应商编码","付款账号","收款方名称","收款账户类型","收款账户名称","收款开户银行支行","收款账号","支付流水号","支付回执单","付款金额","付款币种","结算金额","结算币种","汇率（付款/结算）","是否合并付款","所属资金平台","流水核对状态","核销状态","结账期间","结账状态","结账时间","结账操作人","附件","Invoice编号","会计日期","金蝶推送时间","金蝶推送状态","金蝶单据名称","金蝶单据号"].map(label => ({ label, on: true, def: true }));
+const APPLY_COLS = ["付款申请单编码","业务场景类型","单据状态","申请日期","账单开始日期","账单结束日期","来源单编码","提交人","提交人（钉钉工号）","费用发生组织","费用付款组织","PMS采购类型","PMS业务类型","供应商/服务商","供应商/服务商编码","采购订单号","采购模式","付款类型","付款渠道（付款方式）","账户类别","收款方名称","预计付款时间","付款方账号编码","账户名称","银行卡号/支付宝账号","银行网点","银行国际代码","银行所在地区代码","收款银行所在国家","收款人地址","收款人地址/国家/地区","收款人地址/城市","收款人地址/镇/区","应付账单","应付账单（链接）","采购订单号链接","平台订单号（1688）","结算币种","结算金额","采购金额","税率","消费事由","发票","合同","附件","退款类型","退款方式","退款原因分类","退款单单号","损失金额","备注","合思单据号","合思审批结果","驳回原因","付款状态","银行流水号","付款回执单","付款时间","付款币种","付款金额"].map(label => ({ label, on: true, def: true }));
+let payExpand = { refund: true, apply: true };
+let payDraft = { refund: {}, apply: {} };
+let payQuery = { refund: {}, apply: {} };
+let shownApplyRows = [];
 function cellsOf(head, map) {
   return head.map(h => esc(map[h] == null || map[h] === "" ? "-" : map[h])).map(v => `<td>${v}</td>`).join("");
 }
+function stackField(label, html, cls) {
+  return `<div class="f${cls ? " " + cls : ""}"><label>${label}</label>${html}</div>`;
+}
+function payGear() {
+  return `<button class="icon-btn" id="btn-pay-cols" type="button" title="列配置"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.6v1.8M8 12.6v1.8M1.6 8h1.8M12.6 8h1.8M3.4 3.4l1.3 1.3M11.3 11.3l1.3 1.3M12.6 3.4l-1.3 1.3M4.7 11.3l-1.3 1.3"/></svg></button>`;
+}
+function matchPay(row, q, pairs) {
+  return pairs.every(([id, key, exact]) => {
+    const want = (q[id] || "").trim();
+    if (!want) return true;
+    const got = row[key] == null || row[key] === "-" ? "" : String(row[key]);
+    return exact ? got === want : got.includes(want);
+  });
+}
 function renderPay() {
   const tab = view.tab || "refund";
-  const applies = bills.filter(b => b.type === "运费险" && b.applyStatus && b.applyStatus !== "不生成" && b.applyStatus !== "-");
-  const refunds = [
-    { "业务场景":"运费险", "所属平台":"汇丰虚拟卡", "来源单据号":"APB202612100010", "单据类型":"付款单", "收付退款单号":"待流水对上后生成", "服务商/供应商名称":"Seel Technologies", "费用付款组织":"天堂鸟科技有限公司", "付款金额":"920.180000", "付款币种":"USD", "结算金额":"920.180000", "结算币种":"USD" },
-    { "业务场景":"采购", "来源单据号":"test-2-OK-0010", "合思付款单号":"HS33089477558", "单据类型":"退款单", "收付退款单号":"RF2026120910000" }
+  const refundRows = [
+    { "业务场景":"运费险-信用卡扣款", "所属平台":"汇丰虚拟卡", "来源单据号":"APB202612100010", "合思付款单号":"-", "单据类型":"付款单", "收付退款单号":"PY202612100010", "平台订单号":"SO-90011", "关联账单号":"APB202612100010", "账单开始日期":"2026-10-01", "账单结束日期":"2026-10-31", "费用付款组织/采购组织":"天堂鸟科技有限公司", "费用付款组织编码":"STYYAB0018", "费用发生组织/店铺主体":"天堂鸟科技有限公司", "服务商/供应商名称":"Seel Technologies", "服务商/供应商编码":"GYS-A-10086088", "付款金额":"920.180000", "付款币种":"USD", "结算金额":"920.180000", "结算币种":"USD", "是否合并付款":"否", "所属资金平台":"汇丰虚拟卡", "流水核对状态":"待核对", "核销状态":"未核销", "金蝶推送状态":"未推送" },
+    { "业务场景":"采购", "来源单据号":"FK-A26121100026", "合思付款单号":"B26014628", "单据类型":"预付款单", "收付退款单号":"RF20261211000026", _match: true },
+    { "业务场景":"物流", "来源单据号":"WLS261210163748", "合思付款单号":"B26014549", "单据类型":"付款单", "收付退款单号":"RF20261211000025" },
+    { "业务场景":"采购", "来源单据号":"test-2-OK-0010", "合思付款单号":"HESI330894775558", "单据类型":"付款单", "收付退款单号":"RF20261209100010", "平台订单号":"330894775558159" },
+    { "业务场景":"采购", "来源单据号":"test-2-OK-0009", "合思付款单号":"HESI330894775558", "单据类型":"付款单", "收付退款单号":"RF20261209100009", "平台订单号":"330894775558159" },
+    { "业务场景":"采购", "来源单据号":"test-2-OK-0008", "合思付款单号":"HESI330838971648", "单据类型":"付款单", "收付退款单号":"RF20261209100008", "平台订单号":"330838971648659" },
+    { "业务场景":"采购", "来源单据号":"test-2-OK-0007", "合思付款单号":"HESI330838971648", "单据类型":"退款单", "收付退款单号":"RF20261209100007", "平台订单号":"330838971648659" },
+    { "业务场景":"采购", "来源单据号":"test-2-OK-0006", "合思付款单号":"HESI3309533330570", "单据类型":"付款单", "收付退款单号":"RF20261209100006", "平台订单号":"330953333057001" },
+    { "业务场景":"采购", "来源单据号":"test-2-OK-0005", "合思付款单号":"HESI3309533330570", "单据类型":"退款单", "收付退款单号":"RF20261209100005", "平台订单号":"330953333057001" },
+    { "业务场景":"采购", "所属平台":"万里汇", "来源单据号":"test-2-OK-0004", "合思付款单号":"HESI330849905167", "单据类型":"退款单", "收付退款单号":"RF20261209100004", "平台订单号":"330849905167259" },
+    { "业务场景":"采购", "所属平台":"万里汇", "来源单据号":"test-2-OK-0003", "合思付款单号":"HESI330849905167", "单据类型":"退款单", "收付退款单号":"RF20261209100003", "平台订单号":"330849905167259" }
   ];
-  const applyMaps = applies.map(b => {
+  const applies = bills.filter(b => b.type === "运费险" && b.applyNo && b.applyNo !== "-").map(b => {
     const acc = b.account || {};
+    const card = b.scene === "运费险-信用卡扣款";
     return {
-      "付款申请单编码": b.applyNo, "业务场景类型": "运费险账单", "单据状态": b.applyStatus === "已作废" ? "已作废" : "正常",
+      "付款申请单编码": b.applyNo, "业务场景类型": b.scene, "单据状态": b.applyStatus === "已作废" ? "已作废" : "正常",
       "申请日期": "2026-12-10", "账单开始日期": b.start, "账单结束日期": b.end, "来源单编码": b.id,
-      "提交人": b.submitter, "提交人（钉钉工号）": b.jobNo, "费用付款组织": b.payOrg, "供应商/服务商": b.supplier,
-      "付款类型": "正常付款", "付款方式": "银行卡支付", "预计付款时间": b.expect, "结算币种": b.currency, "结算金额": b.amount,
-      "收款账户类型": acc.type, "收款账户名称": acc.name, "开户银行": acc.bank, "账号": acc.no, "银行国际代码": acc.swift,
-      "银行所在地区": acc.region, "收款人地址": acc.addr, "国家/地区": acc.country, "城市": acc.city, "镇/区": acc.town, "收款银行所在国家": acc.bankCountry,
-      "审批状态": b.applyStatus === "已作废" ? "已驳回" : "审批中", "驳回原因": b.rejectReason, "消费事由": b.reason,
-      "税率": b.taxRate, "税额": b.taxAmt, "不含税金额": b.noTax, "合同号": b.contractNo, "Invoice号": b.invoiceNo,
-      "金蝶推送状态": "未推送", _id: b.id
+      "提交人": b.submitter, "提交人（钉钉工号）": b.jobNo, "费用发生组织": (b.summary && b.summary[0] && b.summary[0].org) || "-", "费用付款组织": b.payOrg, "供应商/服务商": b.supplier, "供应商/服务商编码": b.supplierCode,
+      "付款类型": "正常付款", "付款渠道（付款方式）": card ? "信用卡扣款" : "银行转账", "预计付款时间": b.expect,
+      "结算币种": b.currency, "结算金额": b.amount, "账户类别": acc.type || "-", "账户名称": acc.name || "-",
+      "银行卡号/支付宝账号": acc.no || "-", "银行网点": acc.bank || "-", "银行国际代码": acc.swift || "-",
+      "银行所在地区代码": acc.region || "-", "收款人地址": acc.addr || "-", "收款人地址/国家/地区": acc.country || "-",
+      "收款人地址/城市": acc.city || "-", "收款人地址/镇/区": acc.town || "-", "收款银行所在国家": acc.bankCountry || "-",
+      "收款方名称": acc.name || (card ? "-" : b.supplier), "应付账单": b.id, "消费事由": b.reason, "税率": b.taxRate,
+      "合思单据号": card ? "-" : "B260100089",
+      "合思审批结果": card ? "-" : (b.applyStatus === "已作废" ? "审核驳回" : "审批中"),
+      "驳回原因": b.rejectReason || "-", "付款状态": card ? "-" : (b.applyStatus === "已作废" ? "-" : "付款中"),
+      _id: b.id
     };
   });
-  applyMaps.push({ "付款申请单编码":"PA202612100001", "业务场景类型":"物流应付", "单据状态":"正常", "申请日期":"2026-12-10", "账单开始日期":"2026-11-01", "账单结束日期":"2026-11-30", "来源单编码":"WLS261210172600", "提交人":"段定河", "提交人（钉钉工号）":"LT5151", "费用付款组织":"深圳市欧微里科", "付款类型":"正常付款", "结算币种":"CNY" });
+  const applyRows = applies.concat([
+    { "付款申请单编码":"PA2026121100006", "业务场景类型":"付款申请单", "单据状态":"正常", "申请日期":"2026-12-11", "账单开始日期":"2026-12-11", "账单结束日期":"2026-12-11", "来源单编码":"FK-A26121100026", "提交人":"段定河", "提交人（钉钉工号）":"LT5151", "费用发生组织":"早起狗科技有限公司", "费用付款组织":"早起狗科技有限公司" },
+    { "付款申请单编码":"PA2026121100005", "业务场景类型":"付款申请单", "单据状态":"已作废", "申请日期":"2026-12-11", "账单开始日期":"2026-12-11", "账单结束日期":"2026-12-11", "来源单编码":"HFKA2612110003", "提交人":"席莉翔", "提交人（钉钉工号）":"LT4204", "费用发生组织":"早起狗科技有限公司", "费用付款组织":"早起狗科技有限公司" },
+    { "付款申请单编码":"PA2026121100004", "业务场景类型":"付款申请单", "单据状态":"已作废", "申请日期":"2026-12-11", "账单开始日期":"2026-12-11", "账单结束日期":"2026-12-11", "来源单编码":"HFKA2612110002", "提交人":"席莉翔", "提交人（钉钉工号）":"LT4204", "费用发生组织":"早起狗科技有限公司", "费用付款组织":"早起狗科技有限公司" },
+    { "付款申请单编码":"PA2026121100003", "业务场景类型":"付款申请单", "单据状态":"已作废", "申请日期":"2026-12-11", "账单开始日期":"2026-12-11", "账单结束日期":"2026-12-11", "来源单编码":"HFKA2612110023", "提交人":"席莉翔", "提交人（钉钉工号）":"LT4204", "费用发生组织":"早起狗科技有限公司", "费用付款组织":"早起狗科技有限公司" },
+    { "付款申请单编码":"PA2026121100002", "业务场景类型":"付款申请单", "单据状态":"正常", "申请日期":"2026-12-11", "账单开始日期":"2026-12-11", "账单结束日期":"2026-12-11", "来源单编码":"HFKA2612110002", "提交人":"段定河", "提交人（钉钉工号）":"LT5151", "费用发生组织":"深圳市欧微里科", "费用付款组织":"深圳市欧微里科" },
+    { "付款申请单编码":"PA2026121100001", "业务场景类型":"付款申请单", "单据状态":"已作废", "申请日期":"2026-12-11", "账单开始日期":"2026-11-19", "账单结束日期":"2026-11-19", "来源单编码":"HFKA2612110001", "提交人":"段定河", "提交人（钉钉工号）":"LT5151", "费用发生组织":"早起狗科技有限公司", "费用付款组织":"早起狗科技有限公司" },
+    { "付款申请单编码":"PA2026121100007", "业务场景类型":"付款申请单", "单据状态":"正常", "申请日期":"2026-12-11", "账单开始日期":"2026-12-11", "账单结束日期":"2026-12-11", "来源单编码":"FK-A2612110007", "提交人":"段定河", "提交人（钉钉工号）":"LT5151", "费用发生组织":"早起狗科技有限公司", "费用付款组织":"早起狗科技有限公司" },
+    { "付款申请单编码":"PA2026121100008", "业务场景类型":"付款申请单", "单据状态":"正常", "申请日期":"2026-12-11", "账单开始日期":"2026-12-11", "账单结束日期":"2026-12-11", "来源单编码":"FK-A2612110008", "提交人":"段定河", "提交人（钉钉工号）":"LT5151", "费用发生组织":"早起狗科技有限公司", "费用付款组织":"早起狗科技有限公司" },
+    { "付款申请单编码":"PA202612100001", "业务场景类型":"物流应付", "单据状态":"正常", "申请日期":"2026-12-10", "账单开始日期":"2026-11-01", "账单结束日期":"2026-11-30", "来源单编码":"WLS261210172600", "提交人":"段定河", "提交人（钉钉工号）":"LT5151", "费用发生组织":"深圳市欧微里科", "费用付款组织":"深圳市欧微里科" },
+    { "付款申请单编码":"PA202612100002", "业务场景类型":"物流应付", "单据状态":"正常", "申请日期":"2026-12-10", "账单开始日期":"2026-11-01", "账单结束日期":"2026-11-30", "来源单编码":"WLS261210163748", "提交人":"段定河", "提交人（钉钉工号）":"LT5151", "费用发生组织":"深圳市欧微里科", "费用付款组织":"深圳市欧微里科" }
+  ]);
+  shownApplyRows = applyRows;
+  const rd = payDraft.refund;
+  const rq = payQuery.refund;
+  const refundShown = refundRows.filter(r => matchPay(r, rq, [
+    ["rf-scene","业务场景",true], ["rf-platform","所属平台",true], ["rf-hesi","合思付款单号",false],
+    ["rf-type","单据类型",true], ["rf-pms","PMS退款状态",false], ["rf-reason","PMS退款原因",false],
+    ["rf-no","收付退款单号",false], ["rf-order","平台订单号",false], ["rf-po","采购订单号（PO单）",false],
+    ["rf-scode","服务商/供应商编码",false], ["rf-inv","Invoice编号",false], ["rf-check","流水核对状态",true],
+    ["rf-verify","核销状态",true], ["rf-user","结账操作人",false], ["rf-sname","服务商/供应商名称",false],
+    ["rf-org","费用付款组织/采购组织",false], ["rf-occur","费用发生组织/店铺主体",false]
+  ]) && (!(rq["rf-start"] || "").trim() || String(r["账单开始日期"] || "").slice(0, 7) >= (rq["rf-start"] || "").trim())
+    && (!(rq["rf-end"] || "").trim() || String(r["账单结束日期"] || r["账单开始日期"] || "").slice(0, 7) <= (rq["rf-end"] || "").trim()));
+  const ad = payDraft.apply;
+  const aq = payQuery.apply;
+  const applyShown = applyRows.filter(r => matchPay(r, aq, [
+    ["ap-no","付款申请单编码",false], ["ap-scene","业务场景类型",true], ["ap-status","单据状态",true],
+    ["ap-source","来源单编码",false], ["ap-user","提交人",false], ["ap-job","提交人（钉钉工号）",false],
+    ["ap-occur","费用发生组织",false], ["ap-org","费用付款组织",false], ["ap-ptype","PMS采购类型",true],
+    ["ap-btype","PMS业务类型",true], ["ap-supplier","供应商/服务商",false], ["ap-scode","供应商/服务商编码",false],
+    ["ap-po","采购订单号",false], ["ap-mode","采购模式",true], ["ap-paytype","付款类型",true],
+    ["ap-channel","付款渠道（付款方式）",true], ["ap-acct","账户类别",true], ["ap-payee","收款方名称",false]
+  ]));
+  const refundHead = REFUND_COLS.filter(c => c.on).map(c => c.label);
+  const applyHead = APPLY_COLS.filter(c => c.on).map(c => c.label);
   const headHtml = heads => heads.map(h => `<th>${h}</th>`).join("");
+  const open = payExpand[tab];
+  const refundMore = open ? `
+    ${stackField("平台订单号", `<input id="rf-order" placeholder="请输入平台订单号" value="${esc(rd["rf-order"] || "")}"/>`)}
+    ${stackField("采购订单号 (PO单)", `<input id="rf-po" placeholder="请输入采购订单号" value="${esc(rd["rf-po"] || "")}"/>`)}
+    ${stackField("服务商/供应商编码", `<input id="rf-scode" placeholder="请输入服务商/供应商编码" value="${esc(rd["rf-scode"] || "")}"/>`)}
+    ${stackField("Invoice编号", `<input id="rf-inv" placeholder="请输入Invoice编号" value="${esc(rd["rf-inv"] || "")}"/>`)}
+    ${stackField("流水核对状态", sel("rf-check", rd["rf-check"] || "", ["未核对","待核对","核对异常","核对成功"], "请选择流水核对状态"))}
+    ${stackField("核销状态", sel("rf-verify", rd["rf-verify"] || "", ["未核销","部分核销","已核销"], "请选择核销状态"))}
+    ${stackField("结账操作人", `<input id="rf-user" placeholder="请输入结账操作人" value="${esc(rd["rf-user"] || "")}"/>`)}
+    ${stackField("结账期间", `<div class="range"><input id="rf-start" placeholder="开始月份" value="${esc(rd["rf-start"] || "")}"/><span>至</span><input id="rf-end" placeholder="结束月份" value="${esc(rd["rf-end"] || "")}"/></div>`, "span2")}
+    ${stackField("服务商/供应商名称", `<input id="rf-sname" placeholder="请输入服务商/供应商名称" value="${esc(rd["rf-sname"] || "")}"/>`)}
+    ${stackField("费用付款组织/采购组织", `<input id="rf-org" placeholder="请输入费用付款组织/采购组织" value="${esc(rd["rf-org"] || "")}"/>`)}
+    ${stackField("费用发生组织/店铺主体", `<input id="rf-occur" placeholder="请输入费用发生组织/店铺主体" value="${esc(rd["rf-occur"] || "")}"/>`)}` : "";
+  const applyMore = open ? `
+    ${stackField("费用付款组织", `<input id="ap-org" placeholder="请输入费用付款组织" value="${esc(ad["ap-org"] || "")}"/>`)}
+    ${stackField("PMS采购类型", sel("ap-ptype", ad["ap-ptype"] || "", ["1688采购","标准采购"], "请选择PMS采购类型"))}
+    ${stackField("PMS业务类型", sel("ap-btype", ad["ap-btype"] || "", ["线上采购","线下采购"], "请选择PMS业务类型"))}
+    ${stackField("供应商/服务商", `<input id="ap-supplier" placeholder="请输入供应商/服务商" value="${esc(ad["ap-supplier"] || "")}"/>`)}
+    ${stackField("供应商/服务商编码", `<input id="ap-scode" placeholder="请输入供应商/服务商编码" value="${esc(ad["ap-scode"] || "")}"/>`)}
+    ${stackField("采购订单号(1688)", `<input id="ap-po" placeholder="请输入采购订单号" value="${esc(ad["ap-po"] || "")}"/>`)}
+    ${stackField("采购模式", sel("ap-mode", ad["ap-mode"] || "", ["1688采购","标准采购"], "请选择采购模式"))}
+    ${stackField("付款类型", sel("ap-paytype", ad["ap-paytype"] || "", ["正常付款","预付款","预付全款"], "请选择付款类型"))}
+    ${stackField("付款渠道(付款方式)", sel("ap-channel", ad["ap-channel"] || "", ["银行转账","信用卡扣款","支付宝"], "请选择付款渠道"))}
+    ${stackField("账户类别", sel("ap-acct", ad["ap-acct"] || "", ["对公账户（银行）","对私账户（银行）","企业支付宝","个人支付宝","海外账号"], "请选择账户类别"))}
+    ${stackField("收款方名称", `<input id="ap-payee" placeholder="请输入收款方名称" value="${esc(ad["ap-payee"] || "")}"/>`)}` : "";
   const body = tab === "refund" ? `
     <div class="card" style="border-radius:0 0 4px 4px">
-      <p class="legend" style="padding:12px 16px 0">未付款要等合思付完且金额等于剩余金额，才生成收付退款单。已付款按平台订单号对汇丰或花旗虚拟卡，对上一条才生成，并直接标已核对。</p>
-      <div class="toolbar"><button class="btn green">导出</button></div>
+      <div class="filters stack">
+        ${stackField("业务场景", sel("rf-scene", rd["rf-scene"] || "", ["采购","物流","运费险-申请付款","运费险-信用卡扣款"], "请选择业务场景"))}
+        ${stackField("所属平台", sel("rf-platform", rd["rf-platform"] || "", ["万里汇","汇丰虚拟卡","花旗虚拟卡"], "请选择所属平台"))}
+        ${stackField("合思付款单号", `<input id="rf-hesi" placeholder="请输入合思付款单号" value="${esc(rd["rf-hesi"] || "")}"/>`)}
+        ${stackField("单据类型", sel("rf-type", rd["rf-type"] || "", ["付款单","退款单","预付款单","收款单"], "请选择单据类型"))}
+        ${stackField("PMS退款状态", `<input id="rf-pms" placeholder="请输入PMS退款状态" value="${esc(rd["rf-pms"] || "")}"/>`)}
+        ${stackField("PMS退款原因", `<input id="rf-reason" placeholder="请输入PMS退款原因" value="${esc(rd["rf-reason"] || "")}"/>`)}
+        ${stackField("收付退款单号", `<input id="rf-no" placeholder="请输入收付退款单号" value="${esc(rd["rf-no"] || "")}"/>`)}
+        ${refundMore}
+      </div>
+      <div class="filter-bar">
+        <button class="btn primary" id="btn-pay-query" type="button">查询</button>
+        <button class="btn" id="btn-pay-reset" type="button">重置</button>
+        <button class="btn ghost" id="btn-pay-expand" type="button">${open ? "收起" : "展开"}</button>
+      </div>
+      <div class="toolbar"><button class="btn green" id="btn-pay-export" type="button">导出</button><span class="spacer"></span>${payGear()}</div>
       <div class="table-wrap"><table><thead><tr>
-        <th></th><th>序号</th>${headHtml(REFUND_HEAD)}
+        <th></th><th>序号</th>${headHtml(refundHead)}<th class="ops">操作</th>
       </tr></thead><tbody>
-        ${refunds.map((r,i)=>`<tr><td><input type="checkbox"/></td><td>${i+1}</td>${cellsOf(REFUND_HEAD, r)}</tr>`).join("")}
-      </tbody></table></div>${pager(148)}
+        ${refundShown.map((r,i)=>`<tr><td><input type="checkbox"/></td><td>${i+1}</td>${cellsOf(refundHead, r)}<td class="ops"><button class="btn link" data-kingdee>金蝶单据详情</button>${r._match ? `<button class="btn link" data-match>匹配明细</button>` : ""}</td></tr>`).join("")}
+      </tbody></table></div>${pager(refundShown.length)}
     </div>` : `
     <div class="card" style="border-radius:0 0 4px 4px">
-      <p class="legend" style="padding:12px 16px 0">运费险-待付款在账单生成后自动产生一张付款申请。申请已作废时，可在账单详情重新生成。同一张账单同时只允许一张状态正常的申请。</p>
-      <div class="toolbar"><button class="btn green">导出</button></div>
+      <div class="filters stack">
+        ${stackField("付款申请单编码", `<input id="ap-no" placeholder="请输入付款申请单编码" value="${esc(ad["ap-no"] || "")}"/>`)}
+        ${stackField("业务场景类型", sel("ap-scene", ad["ap-scene"] || "", ["付款申请单","物流应付","运费险-申请付款","运费险-信用卡扣款"], "请选择业务场景类型"))}
+        ${stackField("单据状态", sel("ap-status", ad["ap-status"] || "", ["正常","已作废"], "请选择单据状态"))}
+        ${stackField("来源单编码", `<input id="ap-source" placeholder="请输入来源单编码" value="${esc(ad["ap-source"] || "")}"/>`)}
+        ${stackField("提交人", `<input id="ap-user" placeholder="请输入提交人" value="${esc(ad["ap-user"] || "")}"/>`)}
+        ${stackField("提交人(钉钉工号)", `<input id="ap-job" placeholder="请输入钉钉工号" value="${esc(ad["ap-job"] || "")}"/>`)}
+        ${stackField("费用发生组织", `<input id="ap-occur" placeholder="请输入费用发生组织" value="${esc(ad["ap-occur"] || "")}"/>`)}
+        ${applyMore}
+      </div>
+      <div class="filter-bar">
+        <button class="btn primary" id="btn-pay-query" type="button">查询</button>
+        <button class="btn" id="btn-pay-reset" type="button">重置</button>
+        <button class="btn ghost" id="btn-pay-expand" type="button">${open ? "收起" : "展开"}</button>
+      </div>
+      <div class="toolbar"><button class="btn green" id="btn-pay-export" type="button">导出</button><span class="spacer"></span>${payGear()}</div>
       <div class="table-wrap"><table><thead><tr>
-        <th></th><th>序号</th>${headHtml(APPLY_HEAD)}<th>操作</th>
+        <th></th><th>序号</th>${headHtml(applyHead)}<th class="ops">操作</th>
       </tr></thead><tbody>
-        ${applyMaps.map((r,i)=>`<tr><td><input type="checkbox"/></td><td>${i+1}</td>${cellsOf(APPLY_HEAD, r)}<td>${r._id ? `<button class="btn link" data-apply="${r._id}">付款明细</button>` : `<button class="btn link">付款明细</button>`}</td></tr>`).join("")}
-      </tbody></table></div>${pager(830)}
+        ${applyShown.map((r,i)=>`<tr><td><input type="checkbox"/></td><td>${i+1}</td>${cellsOf(applyHead, r)}<td class="ops">${r._id ? `<button class="btn link" data-apply="${r._id}">付款明细</button>` : `<button class="btn link" data-pay="${applyRows.indexOf(r)}">付款明细</button>`}</td></tr>`).join("")}
+      </tbody></table></div>${pager(applyShown.length)}
     </div>`;
   return `<div class="tabs"><button class="${tab==="refund"?"on":""}" data-tab="refund">收付退款单</button><button class="${tab==="apply"?"on":""}" data-tab="apply">付款申请单</button></div>${body}`;
+}
+function readPayDraft(tab) {
+  const root = document.getElementById("content");
+  if (!root) return;
+  root.querySelectorAll("input, select").forEach(el => { if (el.id) payDraft[tab][el.id] = el.value; });
+}
+function payColModal(kind) {
+  const cols = kind === "refund" ? REFUND_COLS : APPLY_COLS;
+  const items = cols.map((c, i) => `<label class="col-item" data-name="${c.label}"><span class="grip">≡</span><input type="checkbox" data-pci="${i}" ${c.on ? "checked" : ""}/>${c.label}<span class="pin">不固定</span></label>`).join("");
+  const shown = cols.filter(c => c.on).length;
+  openModal(`<div class="mask right"><div class="drawer narrow">
+    <header>列配置<button class="x" data-close>×</button></header>
+    <div class="body">
+      <div style="margin-bottom:8px;color:#8c8c8c">已显示 ${shown}/${cols.length} 列</div>
+      <div class="col-tools"><input id="pay-col-q" placeholder="查询" /><button class="btn" id="pay-col-all" type="button">全选</button></div>
+      <div class="col-list" id="pay-col-list">${items}</div>
+    </div>
+    <footer><button class="btn" id="pay-col-reset" type="button">恢复默认</button><button class="btn" data-close>取消</button><button class="btn primary" id="pay-col-ok" type="button">确定</button></footer>
+  </div></div>`);
+  document.getElementById("pay-col-q").oninput = e => {
+    const q = e.target.value.trim();
+    document.querySelectorAll("#pay-col-list .col-item").forEach(el => { el.style.display = !q || el.dataset.name.includes(q) ? "" : "none"; });
+  };
+  document.getElementById("pay-col-all").onclick = () => {
+    document.querySelectorAll("#pay-col-list input").forEach(el => { el.checked = true; });
+  };
+  document.getElementById("pay-col-reset").onclick = () => {
+    document.querySelectorAll("#pay-col-list input").forEach(el => { el.checked = cols[Number(el.dataset.pci)].def; });
+  };
+  document.getElementById("pay-col-ok").onclick = () => {
+    document.querySelectorAll("#pay-col-list input").forEach(el => { cols[Number(el.dataset.pci)].on = el.checked; });
+    closeModal();
+    render();
+  };
 }
 
 function render() {
@@ -694,6 +886,12 @@ function importModal() {
         <a class="btn primary" href="../../运费险账单导入模板.xlsx" download>下载模板</a></div>
       <div class="params"><div class="hd">导入参数</div>
         <div class="d-row"><div class="d-label"><i>*</i>账单类型</div><select id="imp-type"><option>运费险</option></select></div>
+        <div class="d-row"><div class="d-label"><i>*</i>业务场景</div>
+          <select id="imp-scene">
+            <option ${importState.scene===""?"selected":""}>请选择</option>
+            <option ${importState.scene==="运费险-申请付款"?"selected":""}>运费险-申请付款</option>
+            <option ${importState.scene==="运费险-信用卡扣款"?"selected":""}>运费险-信用卡扣款</option>
+          </select></div>
         <div class="d-row"><div class="d-label"><i>*</i>账单月份</div>
           <div class="d-field"><input id="imp-month" value="${esc(importState.month)}" /><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="#bfbfbf" stroke-width="1.2"><rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5 2v2M11 2v2"/></svg></div></div>
         <div class="d-row"><div class="d-label"><i>*</i>服务商/供应商</div>
@@ -706,7 +904,7 @@ function importModal() {
       <div class="alert"><b>!</b><span>全部数据行校验通过才生成账单。任一失败则整文件不生成，可在导入记录下载失败文件。应付金额为 0 的行跳过，不占失败。</span></div>
       <div class="upload" id="drop-zone">${zone}</div>
       <input id="file-input" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
-      <div class="file-tip">支持 .xlsx，单个文件不超过 100MB。只读取工作表「模板」。第 1 行是字段名，第 2 行是填写要求，从第 3 行起导入。</div>
+      <div class="file-tip">支持 .xlsx，单个文件不超过 100MB。只读取工作表「模板」。第 1 行是字段名，从第 2 行起导入。业务场景在导入参数里选择，模板不含支付状态。</div>
       <div class="rec-hd"><div><div class="block-title">导入记录</div><div class="hint">后台任务可能需要一段时间处理，可刷新记录查看状态。</div></div>
         <button type="button" id="btn-refresh">刷新</button></div>
       <div class="table-wrap" style="margin-top:12px"><table><thead><tr>
@@ -741,11 +939,16 @@ function sizeText(n) {
 async function acceptImportFile(file) {
   if (file.size > 100 * 1024 * 1024) { toast("单个文件不超过 100MB"); return; }
   importState.file = { name: file.name, sizeText: sizeText(file.size), buf: await file.arrayBuffer() };
+  readImportForm();
+  importModal();
+}
+function readImportForm() {
   const month = document.getElementById("imp-month");
   const supplier = document.getElementById("imp-supplier");
+  const scene = document.getElementById("imp-scene");
   if (month) importState.month = month.value;
   if (supplier) importState.supplier = supplier.value === "请选择" ? "" : supplier.value;
-  importModal();
+  if (scene) importState.scene = scene.value === "请选择" ? "" : scene.value;
 }
 
 function colModal() {
@@ -784,15 +987,18 @@ let editFiles = [];
 function editModal() {
   const b = bill(actionBill);
   editFiles = (b.files || []).slice();
-  const opts = ORGS.map(o => `<option value="${o.code}" ${b.payOrgCode === o.code ? "selected" : ""}>${o.name} / ${o.code} / ${o.kd}</option>`).join("");
+  const current = ORGS.find(o => o.code === b.payOrgCode) || ORGS[0];
+  const labelOf = o => `${o.name} / ${o.code} / ${o.kd}`;
   openModal(`<div class="mask"><div class="modal">
     <header>编辑<button class="x" data-close>×</button></header>
     <div class="body">
-      <p class="legend">只可改费用付款组织和账单附件。供应商、账单月份、费用明细不能在这里改。</p>
       <div style="display:grid;gap:12px">
         <div><label>费用付款组织名称 *</label>
-          <input id="org-q" placeholder="搜索组织名称、公司编号、金蝶编码" style="width:100%;height:32px;margin-top:4px" />
-          <select id="edit-org" style="width:100%;height:32px;margin-top:8px">${opts}</select>
+          <div class="combo" id="org-combo">
+            <input id="org-q" placeholder="搜索组织名称、公司编号、金蝶编码" autocomplete="off" value="${esc(labelOf(current))}" />
+            <input id="edit-org" type="hidden" value="${current.code}" />
+            <div class="combo-list" id="org-list" hidden></div>
+          </div>
         </div>
         <div><label>账单附件</label><input id="edit-files" type="file" multiple style="margin-top:4px" />
           <div id="edit-file-names" style="margin-top:6px;color:#595959">${editFiles.length ? esc(editFiles.join("、")) : "未选择附件"}</div>
@@ -802,13 +1008,29 @@ function editModal() {
     </div>
     <footer><button class="btn" data-close>取消</button><button class="btn primary" id="btn-save-edit">保存</button></footer>
   </div></div>`);
-  document.getElementById("org-q").oninput = () => {
-    const q = document.getElementById("org-q").value.trim().toLowerCase();
-    const sel = document.getElementById("edit-org");
-    const cur = sel.value;
+  const orgInput = document.getElementById("org-q");
+  const orgValue = document.getElementById("edit-org");
+  const orgList = document.getElementById("org-list");
+  const paintOrgs = (q) => {
     const list = ORGS.filter(o => !q || (o.name + o.code + o.kd).toLowerCase().includes(q));
-    sel.innerHTML = list.map(o => `<option value="${o.code}" ${o.code === cur ? "selected" : ""}>${o.name} / ${o.code} / ${o.kd}</option>`).join("");
+    orgList.innerHTML = list.length
+      ? list.map(o => `<button type="button" data-org="${o.code}" class="${o.code === orgValue.value ? "on" : ""}">${esc(labelOf(o))}</button>`).join("")
+      : `<div class="combo-empty">没有匹配的组织</div>`;
+    orgList.hidden = false;
   };
+  orgInput.onfocus = () => paintOrgs(orgInput.value.trim().toLowerCase());
+  orgInput.oninput = () => paintOrgs(orgInput.value.trim().toLowerCase());
+  orgList.onclick = e => {
+    const code = e.target.dataset && e.target.dataset.org;
+    if (!code) return;
+    const org = ORGS.find(o => o.code === code);
+    orgValue.value = org.code;
+    orgInput.value = labelOf(org);
+    orgList.hidden = true;
+  };
+  document.querySelector("#mask .modal").addEventListener("click", e => {
+    if (!e.target.closest("#org-combo")) orgList.hidden = true;
+  });
   document.getElementById("edit-files").onchange = () => {
     const incoming = [...document.getElementById("edit-files").files].map(f => f.name);
     const merged = editFiles.concat(incoming);
@@ -816,6 +1038,35 @@ function editModal() {
     editFiles = merged.slice(0, 10);
     document.getElementById("edit-file-names").textContent = editFiles.length ? editFiles.join("、") : "未选择附件";
   };
+}
+function pushLog(b, content) {
+  if (!b.logs) b.logs = [];
+  b.logs.unshift({ type: "应付账单", no: b.id, content, user: "周强", time: nowText() });
+}
+function openLog(id) {
+  const b = bill(id);
+  const rows = b.logs && b.logs.length ? b.logs : [
+    { type: "应付账单", no: b.id, content: "导入任务" + (b.importTaskId || "-") + "创建应付账单", user: b.submitter, time: b.created }
+  ];
+  const spec = [
+    ["导入运费险账单", "导入任务{任务ID}创建应付账单{账单号}"],
+    ["编辑应付账单", "编辑：{字段}由{旧值}变更为{新值}"],
+    ["更新收款信息", "更新收款信息"],
+    ["上传账单附件", "上传附件：{文件名}"],
+    ["生成付款申请单", "生成付款申请单{申请单号}"],
+    ["作废应付账单", "作废应付账单"]
+  ];
+  openModal(`<div class="mask"><div class="modal" style="width:860px">
+    <header>应付账单日志<button class="x" data-close>×</button></header>
+    <div class="body">
+      <div class="table-wrap"><table><thead><tr><th>单据类型</th><th>单据编号</th><th>操作内容</th><th>操作人</th><th>操作时间</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td>${esc(r.type)}</td><td>${esc(r.no)}</td><td>${esc(r.content)}</td><td>${esc(r.user)}</td><td>${esc(r.time)}</td></tr>`).join("")}</tbody></table></div>
+      <p class="legend">本版本记录的人工操作</p>
+      <div class="table-wrap"><table><thead><tr><th>操作类型</th><th>操作内容</th></tr></thead>
+      <tbody>${spec.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</tbody></table></div>
+    </div>
+    <footer><button class="btn primary" data-close>关闭</button></footer>
+  </div></div>`);
 }
 function confirmModal(title, text, okId, okText) {
   openModal(`<div class="mask"><div class="modal">
@@ -858,28 +1109,71 @@ function bind() {
   root.querySelectorAll("[data-apply]").forEach(btn => btn.onclick = () => {
     const b = bill(btn.dataset.apply);
     const acc = b.account;
-    const reject = b.applyStatus === "已作废" ? `<br>单据状态：已作废。驳回原因：${b.rejectReason || "合思审批不通过"}。账单保持正常，申请不能改回正常，页面不提供原单重提。` : "<br>单据状态：正常。创建并提审成功后为审批中、付款中。";
-    confirmModal("付款明细", `付款申请单编码 ${b.applyNo}<br>业务场景类型：运费险账单<br>来源单编码：${b.id}<br>申请日期：2026-12-10<br>提交人：${b.submitter}（${b.jobNo}） ${b.dept}<br>费用付款组织：${b.payOrg}<br>账单期间：${b.start} 至 ${b.end}<br>供应商：${b.supplier} / ${b.supplierCode}<br>付款类型：正常付款<br>付款方式：银行转账<br>预计付款时间：${b.expect}<br>结算币种 ${b.currency}，结算金额 ${b.amount}<br>收款账户：${acc ? acc.type + " / " + acc.name + " / " + acc.no : "已付款不写收款账户"}${reject}`, "btn-noop", "知道了");
+    const card = b.scene === "运费险-信用卡扣款";
+    const reject = card
+      ? `<br>不推合思。付款申请触发生成付款单 ${b.payDocNo || "-"}，当前${b.payDocStatus || "待核对"}。与信用卡交易流水核对后更新付款单状态，再与账单核销。`
+      : b.applyStatus === "已作废" ? `<br>单据状态：已作废。驳回原因：${b.rejectReason || "合思审批不通过"}。账单保持正常，申请不能改回正常，页面不提供原单重提。` : "<br>单据状态：正常。创建并提审成功后为审批中、付款中。";
+    confirmModal("付款明细", `付款申请单编码 ${b.applyNo}<br>业务场景类型：${b.scene}<br>来源单编码：${b.id}<br>申请日期：2026-12-10<br>提交人：${b.submitter}（${b.jobNo}） ${b.dept}<br>费用付款组织：${b.payOrg}<br>账单期间：${b.start} 至 ${b.end}<br>供应商：${b.supplier} / ${b.supplierCode}<br>付款类型：正常付款<br>付款方式：${b.payMethod}<br>预计付款时间：${b.expect}<br>结算币种 ${b.currency}，结算金额 ${b.amount}<br>收款账户：${acc ? acc.type + " / " + acc.name + " / " + acc.no : "信用卡扣款不写收款账户"}${reject}`, "btn-noop", "知道了");
   });
+  const payQueryBtn = document.getElementById("btn-pay-query");
+  if (payQueryBtn) payQueryBtn.onclick = () => {
+    const tab = view.tab || "refund";
+    readPayDraft(tab);
+    payQuery[tab] = Object.assign({}, payDraft[tab]);
+    render();
+  };
+  const payReset = document.getElementById("btn-pay-reset");
+  if (payReset) payReset.onclick = () => {
+    const tab = view.tab || "refund";
+    payDraft[tab] = {};
+    payQuery[tab] = {};
+    render();
+  };
+  const payExp = document.getElementById("btn-pay-expand");
+  if (payExp) payExp.onclick = () => {
+    const tab = view.tab || "refund";
+    readPayDraft(tab);
+    payExpand[tab] = !payExpand[tab];
+    render();
+  };
+  const payColsBtn = document.getElementById("btn-pay-cols");
+  if (payColsBtn) payColsBtn.onclick = () => payColModal(view.tab || "refund");
+  const payExport = document.getElementById("btn-pay-export");
+  if (payExport) payExport.onclick = () => toast("按当前筛选和表头导出。");
+  root.querySelectorAll("[data-match]").forEach(btn => btn.onclick = () => confirmModal("匹配明细", "预付款单与来源单据的匹配明细，沿用现有匹配明细页。", "btn-noop", "知道了"));
+  root.querySelectorAll("[data-pay]").forEach(btn => btn.onclick = () => {
+    const r = shownApplyRows[Number(btn.dataset.pay)];
+    confirmModal("付款明细", "付款申请单编码 " + r["付款申请单编码"] + "<br>业务场景类型：" + r["业务场景类型"] + "<br>单据状态：" + r["单据状态"] + "<br>来源单编码：" + r["来源单编码"] + "<br>申请日期：" + (r["申请日期"] || "-") + "<br>提交人：" + (r["提交人"] || "-") + "（" + (r["提交人（钉钉工号）"] || "-") + "）<br>费用付款组织：" + (r["费用付款组织"] || "-"), "btn-noop", "知道了");
+  });
+  const logBtn = document.getElementById("btn-log");
+  if (logBtn) logBtn.onclick = () => openLog(view.id);
+  const holdOff = btn => {
+    if (!btn || !btn.classList.contains("is-off")) return false;
+    btn.parentElement.classList.toggle("open");
+    return true;
+  };
   const edit = document.getElementById("btn-edit");
-  if (edit) edit.onclick = () => { if (!guard(view.id)) return; actionBill = view.id; editModal(); };
+  if (edit) edit.onclick = () => { if (holdOff(edit)) return; if (!guard(view.id)) return; actionBill = view.id; editModal(); };
   const acc = document.getElementById("btn-account");
   if (acc) acc.onclick = () => {
+    if (holdOff(acc)) return;
     const b = guard(view.id); if (!b) return;
     confirmModal("更新收款信息", `按服务商「${b.supplier}」的默认启用收款账户，重新写入这张账单。海外账号会再次校验城市和镇/区。`, "btn-do-account", "确认");
   };
   const gen = document.getElementById("btn-apply");
   if (gen) gen.onclick = () => {
+    if (holdOff(gen)) return;
     const b = guard(view.id); if (!b) return;
-    confirmModal("生成付款申请单", "按这张运费险账单新生成一张付款申请，并提交合思。模板为「票到付款及预付款核销-自动化」。已作废的申请不会恢复。同一张账单同时只保留一张状态正常的申请。", "btn-do-apply", "确认");
+    confirmModal("生成付款申请单", "确认应付账单信息核对无误，按账单信息生成付款申请单？", "btn-do-apply", "确认");
   };
   const vd = document.getElementById("btn-void");
   if (vd) vd.onclick = () => {
+    if (holdOff(vd)) return;
     if (!guard(view.id)) return;
-    confirmModal("作废应付账单", "作废后账单状态变为已作废，关闭详情并回到列表。不能再生成付款申请。已作废的付款申请保持作废。", "btn-do-void", "确认");
+    confirmModal("作废应付账单", "确认作废当前应付账单？", "btn-do-void", "确认");
   };
   const link = document.getElementById("btn-link-refund");
-  if (link) link.onclick = () => toast("运费险的收付退款单由付款完成或信用卡流水自动生成，不在这里手工关联。");
+  if (link) link.onclick = () => toast("运费险的收付退款单不在这里手工关联。申请付款由合思付款完成后生成；信用卡扣款由付款申请触发生成，再与信用卡交易流水核对。");
 }
 
 document.addEventListener("paste", e => {
@@ -900,23 +1194,30 @@ document.getElementById("mask").onclick = e => {
   if (e.target.id === "btn-save-edit") {
     const b = bill(actionBill);
     const org = ORGS.find(o => o.code === document.getElementById("edit-org").value);
-    if (!org) { toast("请选择费用付款组织"); return; }
+    const typed = document.getElementById("org-q").value.trim();
+    if (!org || typed !== org.name + " / " + org.code + " / " + org.kd) { toast("请选择费用付款组织"); return; }
+    const oldOrg = b.payOrg;
     b.payOrg = org.name;
     b.payOrgCode = org.code;
     b.files = editFiles.slice();
     b.attach = b.files.length ? b.files.join("、") : "可上传，不超过 10 个";
+    if (oldOrg !== org.name) pushLog(b, "编辑：费用付款组织由" + oldOrg + "变更为" + org.name);
+    if (b.files.length) pushLog(b, "上传附件：" + b.files.join("、"));
     closeModal(); toast("已保存费用付款组织和账单附件。收款信息未改，需要的话再点更新收款信息。"); render();
   }
   if (e.target.id === "btn-do-account") {
     const b = bill(view.id);
+    pushLog(b, "更新收款信息");
     closeModal(); toast("已按服务商「" + b.supplier + "」的默认启用收款账户更新收款信息。"); render();
   }
   if (e.target.id === "btn-do-apply") {
-    const b = bill(view.id); b.applyStatus = "正常"; b.applyNo = "PA202612100099"; b.rejectReason = "";
+    const b = bill(view.id); b.applyStatus = "正常"; b.applyNo = "PA202612100099"; b.hesi = "推送"; b.rejectReason = "";
+    pushLog(b, "生成付款申请单" + b.applyNo);
     closeModal(); toast("已生成付款申请 " + b.applyNo + "，并提交合思。状态为审批中、付款中。"); render();
   }
   if (e.target.id === "btn-do-void") {
     const b = bill(view.id); b.billStatus = "已作废";
+    pushLog(b, "作废应付账单");
     closeModal(); toast("账单已作废。"); view = { name: "bills" }; render();
   }
   if (e.target.id === "btn-noop") closeModal();
@@ -946,10 +1247,9 @@ function downloadRecord(id) {
   saveXlsx(name, "导入结果", head, rows);
 }
 async function submitImport() {
-  const monthEl = document.getElementById("imp-month");
-  const supEl = document.getElementById("imp-supplier");
-  importState.month = monthEl.value.trim();
-  importState.supplier = supEl.value === "请选择" ? "" : supEl.value;
+  readImportForm();
+  importState.month = importState.month.trim();
+  if (!importState.scene) { toast("请选择业务场景"); return; }
   if (!importState.supplier) { toast("请选择服务商/供应商"); return; }
   if (!importState.file) { toast("请先选择文件"); return; }
   const code = importState.supplier.split(" / ").pop();
@@ -957,7 +1257,7 @@ async function submitImport() {
   if (month.length !== 6) { toast("账单月份格式应为 202610"); return; }
   const started = nowText();
   let result;
-  try { result = await inspectFile(importState.file.buf, month, code); }
+  try { result = await inspectFile(importState.file.buf, month, code, importState.scene); }
   catch (err) { result = { ok:false, info:"导入失败：" + (err.message || "文件无法读取"), sheet:{ head:["失败原因"], rows:[[err.message || "文件无法读取"]] } }; }
   taskSeq += 1;
   importRecords.unshift({
@@ -970,7 +1270,7 @@ async function submitImport() {
   toast(result.ok ? "导入成功，已生成运费险应付账单。" : "导入失败，可在导入记录下载失败文件。");
 }
 
-async function inspectFile(buf, month, code) {
+async function inspectFile(buf, month, code, scene) {
   const files = await unzip(buf);
   const book = files["xl/workbook.xml"];
   if (!book) throw new Error("不是有效的 xlsx");
@@ -993,18 +1293,26 @@ async function inspectFile(buf, month, code) {
   if (!sheetXml) return failFile("未找到工作表「模板」");
   const shared = sharedStrings(files["xl/sharedStrings.xml"] || "");
   const rows = parseSheet(sheetXml, shared);
-  const header = (rows[0] || []).slice(0, 22).map(s => String(s).trim());
-  if (header.length < 22 || HEADERS.some((h,i) => header[i] !== h)) return failFile("表头与运费险账单导入模板不一致");
-  const data = rows.slice(2).filter(r => r.some(c => String(c).trim() !== ""));
+  const n = HEADERS.length;
+  const header = (rows[0] || []).slice(0, n).map(s => String(s).trim());
+  if (header.length < n || HEADERS.some((h,i) => header[i] !== h)) return failFile("表头与运费险账单导入模板不一致");
+  const data = rows.slice(1).filter(r => r.some(c => String(c).trim() !== ""));
   if (data.length > 1000000) return failFile("超过单次导入上限 1000000 行");
+  const supplierAt = HEADERS.indexOf("服务商/供应商编码");
+  const expectAt = HEADERS.indexOf("期望付款日期");
+  const payAt = HEADERS.indexOf("应付金额");
   const out = [];
   let skipped = 0, bad = 0;
   data.forEach(r => {
     const cells = HEADERS.map((_, i) => r[i] == null ? "" : String(r[i]).trim());
     const reasons = [];
     if (yyyymm(cells[0]) !== month) reasons.push("账单月份与导入参数不一致");
-    if (cells[2] !== code) reasons.push("服务商/供应商编码与导入参数不一致");
-    const pay = cells[20].replace(/,/g, "");
+    if (cells[supplierAt] !== code) reasons.push("服务商/供应商编码与导入参数不一致");
+    if (scene === "运费险-申请付款" && !cells[expectAt]) reasons.push("运费险-申请付款请输入期望付款日期");
+    const rateAt = HEADERS.indexOf("返佣比例");
+    const rateText = cells[rateAt].replace(/\s/g, "");
+    if (rateText && !/^\d+(\.\d+)?%$/.test(rateText)) reasons.push("返佣比例必须是百分数格式，如 40%");
+    const pay = cells[payAt].replace(/,/g, "");
     if (pay !== "" && !isNaN(Number(pay)) && Number(pay) === 0) { skipped += 1; return; }
     if (reasons.length) { bad += 1; out.push(cells.concat([reasons.join("；")])); }
     else out.push(cells.concat([""]));
@@ -1014,7 +1322,10 @@ async function inspectFile(buf, month, code) {
   if (bad) {
     return { ok:false, info: "导入失败：共 " + data.length + " 行，" + bad + " 行未通过。整文件不生成账单。", sheet: { head: HEADERS.concat(["失败原因"]), rows: out } };
   }
-  return { ok:true, info: "导入共 " + data.length + " 行，有效数据 " + valid + " 行" + (skipped ? "，跳过应付金额为 0 的 " + skipped + " 行" : "") + "。已按分组生成运费险应付账单。", sheet: { head:["导入结果"], rows:[["有效数据 " + valid + " 行"]] } };
+  const sceneNote = scene === "运费险-信用卡扣款"
+    ? "业务场景为运费险-信用卡扣款，已生成付款申请（不推合思），并由付款申请生成付款单，待与信用卡交易流水核对后核销。"
+    : "业务场景为运费险-申请付款，未自动生成付款申请。请在账单详情上传附件后，手动生成付款申请单。";
+  return { ok:true, info: "导入共 " + data.length + " 行，有效数据 " + valid + " 行" + (skipped ? "，跳过应付金额为 0 的 " + skipped + " 行" : "") + "。已按账单月份、服务商/供应商编码、费用付款组织编码、应付币别分组生成运费险应付账单。" + sceneNote, sheet: { head:["导入结果"], rows:[["有效数据 " + valid + " 行"]] } };
 }
 function failFile(msg) {
   return { ok:false, info:"导入失败：" + msg, sheet:{ head:["失败原因"], rows:[[msg]] } };
@@ -1146,26 +1457,26 @@ function styledRow(texts, styleOf) {
   return texts.map((text, i) => ({ text: text == null ? "" : String(text), s: styleOf(i, text) }));
 }
 function templateSheetRows(dataRows, fileMsg) {
-  const head = styledRow(HEADERS.concat(["失败原因"]), i => i < 22 && REQUIRED[i] ? 1 : 0);
-  const req = styledRow(REQ.concat([""]), i => i < 22 && REQUIRED[i] ? 1 : 0);
+  const n = HEADERS.length;
+  const head = styledRow(HEADERS.concat(["失败原因"]), i => i < n && REQUIRED[i] ? 1 : 0);
   const data = (dataRows || []).map(r => {
     const cells = HEADERS.map((_, i) => r[i] == null ? "" : String(r[i]));
-    cells.push(r.length > 22 && r[22] != null ? String(r[22]) : "");
+    cells.push(r.length > n && r[n] != null ? String(r[n]) : "");
     return styledRow(cells, () => 0);
   });
-  if (fileMsg && !data.some(r => r[22] && r[22].text)) {
+  if (fileMsg && !data.some(r => r[n] && r[n].text)) {
     const blank = styledRow(HEADERS.map(() => "").concat([fileMsg]), () => 0);
     if (!data.length) data.push(blank);
-    else data[0][22] = { text: fileMsg, s: 0 };
+    else data[0][n] = { text: fileMsg, s: 0 };
   }
-  return [head, req].concat(data);
+  return [head].concat(data);
 }
 function exampleSheetRows() {
   const black = () => 0;
   const blue = () => 2;
   return [
-    styledRow(["字段"].concat(HEADERS), black),
-    styledRow(["要求"].concat(REQ), black),
+    styledRow(["字段"].concat(HEADERS), (i) => i > 0 && REQUIRED[i - 1] ? 1 : 0),
+    styledRow(["要求"].concat(REQ), (i) => i > 0 && REQUIRED[i - 1] ? 1 : 0),
     styledRow(["详细说明"].concat(EXAMPLE_DETAIL), black),
     styledRow(["示例"].concat(EXAMPLE_ROW), blue),
     styledRow(["提示汇总"].concat(EXAMPLE_TIPS), black)
@@ -1181,7 +1492,7 @@ function saveBlob(name, bytes) {
 }
 function saveFailureXlsx(name, dataRows, fileMsg) {
   const enc = s => new TextEncoder().encode(s);
-  const widths = [15,13,23,21,17,29,21,17,15,11,15,13,13,17,13,11,13,19,17,13,13,23,36];
+  const widths = [15,23,21,22,16,21,17,15,11,15,13,13,17,13,11,13,19,17,13,13,23,36];
   const exampleWidths = [12].concat(HEADERS.map(() => 28));
   const types = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
   const book = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="模板" sheetId="1" r:id="rId1"/><sheet name="示例" sheetId="2" r:id="rId2"/></sheets></workbook>`;
