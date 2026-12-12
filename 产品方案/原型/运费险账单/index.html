@@ -73,9 +73,6 @@
   .btn.is-off { color: #bfbfbf; background: #f5f5f5; border-color: #f0f0f0; cursor: not-allowed; }
   .btn.primary.is-off { color: #fff; background: #b7d4ff; border-color: #b7d4ff; }
   .btn.danger.is-off { color: #ffccc7; background: #fff; border-color: #f5f5f5; }
-  .tip-wrap { position: relative; display: inline-flex; }
-  .tip { display: none; position: absolute; z-index: 6; top: calc(100% + 6px); right: 0; width: max-content; max-width: 280px; padding: 8px 10px; background: rgba(0,0,0,.78); color: #fff; border-radius: 6px; font-size: 12px; line-height: 1.5; white-space: normal; text-align: left; }
-  .tip-wrap:hover .tip, .tip-wrap.open .tip { display: block; }
   .combo { position: relative; margin-top: 4px; }
   .combo input { width: 100%; height: 32px; border: 1px solid var(--border); border-radius: 6px; padding: 0 8px; }
   .combo-list { position: absolute; left: 0; right: 0; top: 36px; background: #fff; border: 1px solid #d9d9d9; border-radius: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.08); max-height: 180px; overflow: auto; z-index: 3; }
@@ -559,8 +556,7 @@ function guard(id) {
 
 function actionBtn(id, label, cls, reasons) {
   if (!reasons.length) return `<button class="btn ${cls}" id="${id}" type="button">${label}</button>`;
-  const tip = reasons.join("；");
-  return `<span class="tip-wrap"><button class="btn ${cls} is-off" id="${id}" type="button">${label}</button><span class="tip">${esc(tip)}</span></span>`;
+  return `<button class="btn ${cls} is-off" id="${id}" type="button">${label}</button>`;
 }
 function renderDetail() {
   const b = bill(view.id);
@@ -572,9 +568,9 @@ function renderDetail() {
     + actionBtn("btn-apply", "生成付款申请单", "primary", reasons)
     + actionBtn("btn-void", "作废应付账单", "danger", reasons);
   const hint = b.type !== "运费险"
-    ? `<div class="banner">账单类型不是运费险。编辑、更新收款信息、生成付款申请单、作废应付账单置灰，移入或点击可看原因。</div>`
+    ? `<div class="banner">账单类型不是运费险。编辑、更新收款信息、生成付款申请单、作废应付账单置灰。</div>`
     : b.scene === "运费险-信用卡扣款"
-      ? `<div class="banner">导入后自动生成付款申请 ${b.applyNo}，不推合思，合思回写字段没有值。付款申请已生成付款单 ${b.payDocNo || "-"}，核对状态为${b.payDocStatus || "待核对"}。付款单与信用卡交易流水核对后才更新状态并与本账单核销。编辑、更新收款信息、生成付款申请、作废置灰，移入或点击可看原因。</div>`
+      ? `<div class="banner">导入后自动生成付款申请 ${b.applyNo}，不推合思，合思回写字段没有值。付款申请已生成付款单 ${b.payDocNo || "-"}，核对状态为${b.payDocStatus || "待核对"}。付款单与信用卡交易流水核对后才更新状态并与本账单核销。编辑、更新收款信息、生成付款申请、作废置灰。</div>`
       : b.applyStatus === "未生成" || b.applyNo === "-"
         ? `<div class="banner">运费险-申请付款导入后不自动生成付款申请。请先上传账单附件，再手动生成付款申请单。生成后才提交合思。合思驳回后，账单付款状态更新为付款失败。</div>`
       : operable && b.payStatus === "付款失败"
@@ -582,8 +578,8 @@ function renderDetail() {
       : operable
         ? `<div class="banner">付款申请已作废，账单仍是正常。可以编辑费用付款组织和附件、更新收款信息、重新生成付款申请，或作废这张账单。已作废的申请不会恢复。</div>`
         : b.billStatus !== "正常"
-          ? `<div class="banner">账单已作废。编辑、更新收款信息、生成付款申请、作废置灰，移入或点击可看原因。</div>`
-          : `<div class="banner">已手动生成付款申请 ${b.applyNo}，状态为${b.applyStatus}，并提交合思。申请未作废前，编辑、更新收款信息、生成付款申请、作废置灰，移入或点击可看原因。</div>`;
+          ? `<div class="banner">账单已作废。编辑、更新收款信息、生成付款申请、作废置灰。</div>`
+          : `<div class="banner">已手动生成付款申请 ${b.applyNo}，状态为${b.applyStatus}，并提交合思。申请未作废前，编辑、更新收款信息、生成付款申请、作废置灰。</div>`;
   const base = [
     ["业务场景类型", b.scene], ["账单号", b.id], ["账单类型", b.type], ["来源单据号", b.sourceNo],
     ["账单生成时间", b.created], ["账单所属期间", b.start + " 至 " + b.end], ["服务商名称", b.supplier], ["供应商code", b.supplierCode],
@@ -1039,31 +1035,32 @@ function editModal() {
     document.getElementById("edit-file-names").textContent = editFiles.length ? editFiles.join("、") : "未选择附件";
   };
 }
-function pushLog(b, content) {
+function pushLog(b, opType, content) {
   if (!b.logs) b.logs = [];
-  b.logs.unshift({ type: "应付账单", no: b.id, content, user: "周强", time: nowText() });
+  b.logs.unshift({ docType: "应付账单", no: b.id, opType, content, user: "周强", time: nowText() });
+}
+function sampleLogs(b) {
+  const other = b.payOrg === "早起狗科技有限公司" ? "天堂鸟科技有限公司" : "早起狗科技有限公司";
+  const apply = b.applyNo && b.applyNo !== "-" ? b.applyNo : "PA202612100089";
+  const user = b.submitter || "周强";
+  return [
+    { docType: "应付账单", no: b.id, opType: "作废应付账单", content: "作废应付账单", user, time: "2026-12-10 18:05:12" },
+    { docType: "应付账单", no: b.id, opType: "生成付款申请单", content: "生成付款申请单" + apply, user, time: "2026-12-10 17:40:18" },
+    { docType: "应付账单", no: b.id, opType: "上传账单附件", content: "上传附件：运费险账单202610.pdf", user, time: "2026-12-10 17:36:02" },
+    { docType: "应付账单", no: b.id, opType: "更新收款信息", content: "更新收款信息", user, time: "2026-12-10 17:31:44" },
+    { docType: "应付账单", no: b.id, opType: "编辑应付账单", content: "编辑：费用付款组织由" + other + "变更为" + b.payOrg, user, time: "2026-12-10 17:28:15" },
+    { docType: "应付账单", no: b.id, opType: "导入运费险账单", content: "导入任务" + (b.importTaskId || "-") + "创建应付账单" + b.id, user, time: b.created }
+  ];
 }
 function openLog(id) {
   const b = bill(id);
-  const rows = b.logs && b.logs.length ? b.logs : [
-    { type: "应付账单", no: b.id, content: "导入任务" + (b.importTaskId || "-") + "创建应付账单", user: b.submitter, time: b.created }
-  ];
-  const spec = [
-    ["导入运费险账单", "导入任务{任务ID}创建应付账单{账单号}"],
-    ["编辑应付账单", "编辑：{字段}由{旧值}变更为{新值}"],
-    ["更新收款信息", "更新收款信息"],
-    ["上传账单附件", "上传附件：{文件名}"],
-    ["生成付款申请单", "生成付款申请单{申请单号}"],
-    ["作废应付账单", "作废应付账单"]
-  ];
-  openModal(`<div class="mask"><div class="modal" style="width:860px">
+  const acted = new Set((b.logs || []).map(r => r.opType));
+  const rows = (b.logs || []).concat(sampleLogs(b).filter(r => !acted.has(r.opType)));
+  openModal(`<div class="mask"><div class="modal" style="width:1100px">
     <header>应付账单日志<button class="x" data-close>×</button></header>
     <div class="body">
-      <div class="table-wrap"><table><thead><tr><th>单据类型</th><th>单据编号</th><th>操作内容</th><th>操作人</th><th>操作时间</th></tr></thead>
-      <tbody>${rows.map(r => `<tr><td>${esc(r.type)}</td><td>${esc(r.no)}</td><td>${esc(r.content)}</td><td>${esc(r.user)}</td><td>${esc(r.time)}</td></tr>`).join("")}</tbody></table></div>
-      <p class="legend">本版本记录的人工操作</p>
-      <div class="table-wrap"><table><thead><tr><th>操作类型</th><th>操作内容</th></tr></thead>
-      <tbody>${spec.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join("")}</tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>单据类型</th><th>单据编号</th><th>操作类型</th><th>操作内容</th><th>操作人</th><th>操作时间</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td>${esc(r.docType)}</td><td>${esc(r.no)}</td><td>${esc(r.opType)}</td><td>${esc(r.content)}</td><td>${esc(r.user)}</td><td>${esc(r.time)}</td></tr>`).join("")}</tbody></table></div>
     </div>
     <footer><button class="btn primary" data-close>关闭</button></footer>
   </div></div>`);
@@ -1147,11 +1144,7 @@ function bind() {
   });
   const logBtn = document.getElementById("btn-log");
   if (logBtn) logBtn.onclick = () => openLog(view.id);
-  const holdOff = btn => {
-    if (!btn || !btn.classList.contains("is-off")) return false;
-    btn.parentElement.classList.toggle("open");
-    return true;
-  };
+  const holdOff = btn => !!(btn && btn.classList.contains("is-off"));
   const edit = document.getElementById("btn-edit");
   if (edit) edit.onclick = () => { if (holdOff(edit)) return; if (!guard(view.id)) return; actionBill = view.id; editModal(); };
   const acc = document.getElementById("btn-account");
@@ -1201,23 +1194,23 @@ document.getElementById("mask").onclick = e => {
     b.payOrgCode = org.code;
     b.files = editFiles.slice();
     b.attach = b.files.length ? b.files.join("、") : "可上传，不超过 10 个";
-    if (oldOrg !== org.name) pushLog(b, "编辑：费用付款组织由" + oldOrg + "变更为" + org.name);
-    if (b.files.length) pushLog(b, "上传附件：" + b.files.join("、"));
+    if (oldOrg !== org.name) pushLog(b, "编辑应付账单", "编辑：费用付款组织由" + oldOrg + "变更为" + org.name);
+    if (b.files.length) pushLog(b, "上传账单附件", "上传附件：" + b.files.join("、"));
     closeModal(); toast("已保存费用付款组织和账单附件。收款信息未改，需要的话再点更新收款信息。"); render();
   }
   if (e.target.id === "btn-do-account") {
     const b = bill(view.id);
-    pushLog(b, "更新收款信息");
+    pushLog(b, "更新收款信息", "更新收款信息");
     closeModal(); toast("已按服务商「" + b.supplier + "」的默认启用收款账户更新收款信息。"); render();
   }
   if (e.target.id === "btn-do-apply") {
     const b = bill(view.id); b.applyStatus = "正常"; b.applyNo = "PA202612100099"; b.hesi = "推送"; b.rejectReason = "";
-    pushLog(b, "生成付款申请单" + b.applyNo);
+    pushLog(b, "生成付款申请单", "生成付款申请单" + b.applyNo);
     closeModal(); toast("已生成付款申请 " + b.applyNo + "，并提交合思。状态为审批中、付款中。"); render();
   }
   if (e.target.id === "btn-do-void") {
     const b = bill(view.id); b.billStatus = "已作废";
-    pushLog(b, "作废应付账单");
+    pushLog(b, "作废应付账单", "作废应付账单");
     closeModal(); toast("账单已作废。"); view = { name: "bills" }; render();
   }
   if (e.target.id === "btn-noop") closeModal();
