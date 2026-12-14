@@ -372,7 +372,7 @@ function rec(id, month, user, start, ok, info, end, sheet) {
   return { id, type: "运费险账单", month, user, start, ok, abnormal: ok ? "否" : "是", info, end, sheet };
 }
 function blankFilters() {
-  return { kw:"", type:"", scene:"", settle:"", returnType:"", returnFrom:"", returnPay:"", refundWay:"", sourceNo:"", billStatus:"", supplier:"", payOrg:"", payType:"", payMethod:"", payStatus:"", currency:"", submitter:"", settleStatus:"", related:"", expect:"", settlePeriod:"", startMonth:"", endMonth:"" };
+  return { kw:"", type:"", scene:"", settle:"", returnType:"", returnFrom:"", returnPay:"", refundWay:"", sourceNo:"", importTaskId:"", billStatus:"", supplier:"", payOrg:"", payType:"", payMethod:"", payStatus:"", currency:"", submitter:"", settleStatus:"", related:"", expect:"", settlePeriod:"", startMonth:"", endMonth:"" };
 }
 function esc(s) { return String(s ?? "").replace(/[&<>]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;" }[c])); }
 function toast(msg) {
@@ -463,6 +463,7 @@ function renderBills() {
     (!f.payMethod || b.payMethod === f.payMethod) &&
     (!f.payStatus || b.payStatus === f.payStatus) &&
     (!f.sourceNo || String(b.sourceNo).includes(f.sourceNo)) &&
+    (!f.importTaskId || String(b.importTaskId || "").includes(f.importTaskId)) &&
     (!f.settle || b.settle === f.settle) &&
     (!f.returnType || b.returnType === f.returnType) &&
     (!f.returnFrom || b.returnFrom === f.returnFrom) &&
@@ -499,6 +500,7 @@ function renderBills() {
       ${field("退货单收款状态", sel("f-returnPay", f.returnPay, ["已收款","冲应付"], "请选择退货单收款状态"))}
       ${field("退款单收款方式", sel("f-refundWay", f.refundWay, ["线上（平台）","线下（转账）"], "请选择退款单收款方式"))}
       ${field("来源单编号", `<input id="f-source" placeholder="请输入来源单编号" value="${esc(f.sourceNo)}" />`)}
+      ${field("导入任务ID", `<input id="f-task" placeholder="请输入导入任务ID" value="${esc(f.importTaskId)}" />`)}
       ${field("账单状态", sel("f-billStatus", f.billStatus, ["正常","已作废"], "请选择账单状态"))}
       ${field("服务商/供应商名称", `<input id="f-supplier" placeholder="请搜索服务商/供应商名称" value="${esc(f.supplier)}" />`)}
       ${field("费用付款组织", `<input id="f-org" placeholder="请输入" value="${esc(f.payOrg)}" />`)}
@@ -562,11 +564,11 @@ function renderDetail() {
   const b = bill(view.id);
   const reasons = canOperate(b);
   const operable = reasons.length === 0;
-  const actions = (b.type === "运费险" ? `<button class="btn" id="btn-log" type="button">操作日志</button>` : "")
-    + actionBtn("btn-edit", "编辑", "", reasons)
+  const actions = actionBtn("btn-edit", "编辑", "", reasons)
     + actionBtn("btn-account", "更新收款信息", "", reasons)
     + actionBtn("btn-apply", "生成付款申请单", "primary", reasons)
-    + actionBtn("btn-void", "作废应付账单", "danger", reasons);
+    + actionBtn("btn-void", "作废应付账单", "danger", reasons)
+    + (b.type === "运费险" ? `<button class="btn" id="btn-log" type="button">操作日志</button>` : "");
   const hint = b.type !== "运费险"
     ? `<div class="banner">账单类型不是运费险。编辑、更新收款信息、生成付款申请单、作废应付账单置灰。</div>`
     : b.scene === "运费险-信用卡扣款"
@@ -1037,12 +1039,12 @@ function editModal() {
 }
 function pushLog(b, opType, content) {
   if (!b.logs) b.logs = [];
-  b.logs.unshift({ docType: "应付账单", no: b.id, opType, content, user: "周强", time: nowText() });
+  b.logs.unshift({ docType: "应付账单", no: b.id, opType, content, user: "周强(LT5783)", time: nowText() });
 }
 function sampleLogs(b) {
   const other = b.payOrg === "早起狗科技有限公司" ? "天堂鸟科技有限公司" : "早起狗科技有限公司";
   const apply = b.applyNo && b.applyNo !== "-" ? b.applyNo : "PA202612100089";
-  const user = b.submitter || "周强";
+  const user = (b.submitter || "周强") + "(" + (b.jobNo || "LT5783") + ")";
   return [
     { docType: "应付账单", no: b.id, opType: "作废应付账单", content: "作废应付账单", user, time: "2026-12-10 18:05:12" },
     { docType: "应付账单", no: b.id, opType: "生成付款申请单", content: "生成付款申请单" + apply, user, time: "2026-12-10 17:40:18" },
@@ -1080,7 +1082,7 @@ function bind() {
     filters = {
       kw: g("f-no"), type: g("f-type"), scene: g("f-scene"), settle: g("f-settle"),
       returnType: g("f-returnType"), returnFrom: g("f-returnFrom"), returnPay: g("f-returnPay"), refundWay: g("f-refundWay"),
-      sourceNo: g("f-source"), billStatus: g("f-billStatus"), supplier: g("f-supplier"), payOrg: g("f-org"),
+      sourceNo: g("f-source"), importTaskId: g("f-task"), billStatus: g("f-billStatus"), supplier: g("f-supplier"), payOrg: g("f-org"),
       payType: g("f-payType"), payMethod: g("f-payMethod"), payStatus: g("f-payStatus"),
       currency: g("f-currency"), submitter: g("f-submitter"), settleStatus: g("f-settleStatus"), related: g("f-related"),
       expect: g("f-expect"), settlePeriod: g("f-settlePeriod"), startMonth: g("f-start"), endMonth: g("f-end")
