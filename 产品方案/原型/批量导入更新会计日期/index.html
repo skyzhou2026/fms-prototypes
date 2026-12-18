@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>对账工作台 - LT-FMS</title>
+<style>
+  :root {
+    --blue: #1677ff;
+    --blue-bg: #e6f4ff;
+    --red: #ff4d4f;
+    --green: #52c41a;
+    --orange: #fa8c16;
+    --text: #1f1f1f;
+    --sub: #8c8c8c;
+    --line: #f0f0f0;
+    --border: #d9d9d9;
+    --page: #f5f7fa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    color: var(--text);
+    background: var(--page);
+    font-size: 13px;
+  }
+  button, input, select { font-family: inherit; font-size: 13px; }
+  .topbar {
+    height: 48px; background: #fff; display: flex; align-items: center;
+    padding: 0 16px; border-bottom: 1px solid #eef0f3; position: sticky; top: 0; z-index: 20;
+  }
+  .logo {
+    width: 28px; height: 28px; border-radius: 6px; background: var(--blue); color: #fff;
+    display: grid; place-items: center; font-weight: 700; margin-right: 8px;
+  }
+  .brand { font-weight: 700; letter-spacing: .5px; }
+  .brand small { display: block; font-weight: 400; color: var(--sub); font-size: 11px; letter-spacing: 0; }
+  .crumb { margin-left: 28px; color: #595959; }
+  .crumb b { color: var(--text); font-weight: 600; }
+  .top-right { margin-left: auto; display: flex; align-items: center; gap: 10px; color: #595959; }
+  .avatar {
+    width: 28px; height: 28px; border-radius: 50%; background: #d6e4ff; color: var(--blue);
+    display: grid; place-items: center; font-weight: 700;
+  }
+  .shell { display: flex; min-height: calc(100vh - 48px); }
+  .side {
+    width: 208px; background: #fff; border-right: 1px solid #eef0f3; padding: 12px 8px 24px; flex: none;
+  }
+  .search {
+    margin: 0 8px 12px; height: 32px; border: 1px solid var(--border); border-radius: 6px;
+    display: flex; align-items: center; padding: 0 10px; color: #bfbfbf; background: #fafafa;
+  }
+  .menu-item, .menu-sub {
+    height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 6px; color: #434343;
+  }
+  .menu-sub { padding-left: 36px; }
+  .menu-item.active, .menu-sub.active { background: var(--blue-bg); color: var(--blue); font-weight: 600; }
+  .group-title { padding: 8px 12px 4px; color: #8c8c8c; font-size: 12px; }
+  .main { flex: 1; min-width: 0; padding: 0 12px 24px; }
+  .pagetabs {
+    height: 40px; display: flex; align-items: flex-end; gap: 2px; margin: 0 -12px 12px; padding: 0 12px;
+    background: #fff; border-bottom: 1px solid #eef0f3;
+  }
+  .pagetab {
+    height: 32px; padding: 0 12px; display: flex; align-items: center; gap: 6px; color: #595959;
+    background: #fafafa; border: 1px solid #f0f0f0; border-bottom: none; border-radius: 6px 6px 0 0;
+  }
+  .pagetab.on { background: #fff; color: var(--blue); border-color: #e6f0ff; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr 1.15fr; gap: 12px; }
+  .card { background: #fff; border-radius: 8px; padding: 14px 16px 16px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+  .card h3 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+  .field { margin-bottom: 10px; }
+  .field label { display: block; margin-bottom: 4px; color: #434343; }
+  .req { color: var(--red); margin-right: 2px; }
+  .control, .range {
+    width: 100%; height: 32px; border: 1px solid var(--border); border-radius: 6px; background: #fff; padding: 0 10px; color: #434343;
+  }
+  .range { display: flex; align-items: center; gap: 6px; }
+  .range input { border: 0; outline: 0; width: 100%; color: #434343; background: transparent; }
+  .range span { color: var(--sub); }
+  select.control { appearance: none; background-image: linear-gradient(45deg, transparent 50%, #8c8c8c 50%), linear-gradient(135deg, #8c8c8c 50%, transparent 50%); background-position: calc(100% - 14px) 14px, calc(100% - 9px) 14px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
+  .btns { display: flex; gap: 8px; margin-top: 4px; }
+  .btn {
+    height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid transparent; cursor: pointer; background: #fff;
+  }
+  .btn.primary { background: var(--blue); color: #fff; }
+  .btn.danger { background: var(--red); color: #fff; }
+  .btn.ghost { border-color: var(--border); color: #434343; background: #fff; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.link { border: 0; background: transparent; color: var(--blue); padding: 0 4px; height: auto; }
+  .panel { margin-top: 12px; background: #fff; border-radius: 8px; padding: 0 0 12px; }
+  .tabs { display: flex; gap: 24px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+  .tab { height: 42px; display: flex; align-items: center; cursor: pointer; color: #595959; border-bottom: 2px solid transparent; }
+  .tab.on { color: var(--blue); border-bottom-color: var(--blue); font-weight: 600; }
+  .filters { display: flex; gap: 8px; align-items: center; padding: 12px 16px; }
+  .filters select { width: 180px; }
+  table { width: calc(100% - 32px); margin: 0 16px; border-collapse: collapse; }
+  th, td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; vertical-align: top; white-space: nowrap; }
+  th { background: #fafafa; color: #595959; font-weight: 500; }
+  td.wrap, th.wrap { white-space: normal; min-width: 140px; }
+  .tag { display: inline-block; padding: 0 8px; height: 22px; line-height: 22px; border-radius: 4px; font-size: 12px; }
+  .tag.ok { color: #389e0d; background: #f6ffed; }
+  .tag.bad { color: #cf1322; background: #fff1f0; }
+  .tag.part { color: #d46b08; background: #fff7e6; }
+  .tag.run { color: var(--blue); background: var(--blue-bg); }
+  .link { color: var(--blue); cursor: pointer; background: none; border: 0; padding: 0; }
+  .pager { display: flex; justify-content: flex-end; gap: 8px; align-items: center; padding: 12px 16px 0; color: #595959; }
+  .mask {
+    position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 30;
+  }
+  .mask.show { display: flex; }
+  .mask.right { justify-content: flex-end; align-items: stretch; }
+  .imp { width: 920px; max-width: 86vw; height: 100%; background: #fff; display: flex; flex-direction: column; }
+  .imp header, .imp footer { padding: 14px 20px; display: flex; align-items: center; flex: none; }
+  .imp header { border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 600; }
+  .imp header .x { margin-left: auto; border: 0; background: none; font-size: 18px; cursor: pointer; color: #8c8c8c; }
+  .imp .body { flex: 1; overflow: auto; padding: 16px 24px 20px; }
+  .imp footer { border-top: 1px solid var(--line); justify-content: flex-end; gap: 8px; background: #fff; }
+  .cfg { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .cfg h3, .block-title { margin: 0; font-size: 14px; font-weight: 600; }
+  .cfg p { margin: 6px 0 0; color: #8c8c8c; line-height: 1.6; }
+  .params { margin-top: 18px; }
+  .params .hd { font-weight: 600; margin-bottom: 12px; }
+  .d-row { display: flex; align-items: center; margin-bottom: 4px; }
+  .d-label { width: 118px; flex: none; text-align: right; padding-right: 12px; }
+  .d-label i { color: #ff4d4f; font-style: normal; margin-right: 4px; }
+  .d-row select { flex: 1; height: 32px; border: 1px solid var(--border); border-radius: 6px; padding: 0 10px; background: #fff; }
+  .alert { display: flex; gap: 8px; align-items: flex-start; background: #fffbe6; border: 1px solid #ffe58f; border-radius: 6px; padding: 8px 12px; color: #614700; line-height: 1.6; margin: 16px 0; }
+  .alert b { flex: none; width: 16px; height: 16px; margin-top: 3px; border-radius: 50%; background: #faad14; color: #fff; font-size: 12px; line-height: 16px; text-align: center; }
+  .upload { border: 1px dashed #d9d9d9; border-radius: 8px; background: #fafafa; min-height: 148px; display: grid; place-items: center; text-align: center; color: #8c8c8c; cursor: pointer; }
+  .upload.over { border-color: var(--blue); background: #f0f7ff; }
+  .upload strong { color: #595959; font-weight: 400; }
+  .cloud { margin: 0 auto 8px; color: #69b1ff; }
+  .file-chip { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border-radius: 6px; }
+  .file-chip .nm { color: #1f1f1f; }
+  .file-chip button { border: 0; background: transparent; color: var(--blue); cursor: pointer; }
+  .file-tip { margin: 8px 0 18px; color: #8c8c8c; line-height: 1.6; }
+  .rec-hd { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .rec-hd .hint { margin: 6px 0 0; }
+  .imp .table-wrap { overflow: auto; }
+  .imp table { width: 100%; margin: 12px 0 0; font-size: 12px; }
+  .imp th, .imp td { white-space: nowrap; }
+  .imp td.wrap { white-space: normal; min-width: 180px; }
+  .yes { color: #ff4d4f; font-weight: 600; }
+  .note {
+    background: #fffbe6; border: 1px solid #ffe58f; border-radius: 6px; padding: 8px 12px; color: #614700; margin-bottom: 12px; line-height: 1.6;
+  }
+  .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 12px 0; }
+  .stat { background: #fafafa; border-radius: 6px; padding: 8px 10px; }
+  .stat b { display: block; font-size: 18px; margin-top: 2px; }
+  .stat.good b { color: #389e0d; }
+  .stat.bad b { color: #cf1322; }
+  .bar { height: 6px; background: #f0f0f0; border-radius: 99px; overflow: hidden; margin: 8px 0; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--blue); }
+  .failbox { max-height: 180px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; }
+  .failbox table { width: 100%; margin: 0; }
+  .toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: #fff; border-radius: 8px;
+    box-shadow: 0 6px 16px rgba(0,0,0,.12); padding: 10px 16px; display: none; z-index: 40;
+  }
+  .toast.show { display: block; }
+  .drawer {
+    position: fixed; top: 0; right: 0; height: 100%; width: 640px; max-width: 100%; background: #fff; z-index: 35;
+    box-shadow: -6px 0 24px rgba(0,0,0,.12); display: none; flex-direction: column;
+  }
+  .drawer.show { display: flex; }
+  .drawer header { height: 52px; display: flex; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--line); font-weight: 600; }
+  .drawer .body { padding: 16px; overflow: auto; }
+  .hint { color: var(--sub); font-size: 12px; line-height: 1.6; margin-top: 8px; }
+  .empty { padding: 28px; text-align: center; color: var(--sub); }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="logo">F</div>
+  <div class="brand">LT-FMS<small>财务中台</small></div>
+  <div class="crumb">对账中心 / <b>对账工作台</b></div>
+  <div class="top-right"><span class="avatar">周</span><span>周强<br><span style="color:#8c8c8c;font-size:12px">业财管理员</span></span></div>
+</header>
+<div class="shell">
+  <aside class="side">
+    <div class="search">搜索菜单 Ctrl K</div>
+    <div class="menu-item">原始数据</div>
+    <div class="menu-item">结算中心</div>
+    <div class="menu-item">数据源清洗</div>
+    <div class="menu-item">报表填报中心</div>
+    <div class="menu-item">通用模块</div>
+    <div class="group-title">对账中心</div>
+    <div class="menu-sub active">对账工作台</div>
+    <div class="menu-sub">应付单</div>
+    <div class="menu-sub">付款申请</div>
+    <div class="menu-sub">应付账单</div>
+    <div class="menu-sub">付款管理</div>
+    <div class="menu-sub">应收管理</div>
+    <div class="menu-sub">库存管理</div>
+  </aside>
+  <main class="main">
+    <div class="pagetabs">
+      <div class="pagetab">首页</div>
+      <div class="pagetab">库存流水对账表</div>
+      <div class="pagetab">库存调整业务</div>
+      <div class="pagetab">应付单</div>
+      <div class="pagetab">应付账单</div>
+      <div class="pagetab on">对账工作台</div>
+      <div class="pagetab">付款管理</div>
+      <div class="pagetab">单据详情</div>
+    </div>
+    <section class="cards">
+      <article class="card">
+        <h3>结账管理</h3>
+        <div class="field"><label><span class="req">*</span>会计期间</label><select class="control"><option>2026-12</option><option>2026-11</option></select></div>
+        <div class="field"><label><span class="req">*</span>业务模块</label><select class="control"><option value="">请选择业务模块</option><option>应付</option><option>应收</option><option>库存</option><option>合思</option></select></div>
+        <div class="btns"><button class="btn primary" type="button">批量结账</button><button class="btn danger" type="button">批量反结账</button></div>
+      </article>
+      <article class="card">
+        <h3>金蝶推送管理</h3>
+        <div class="field"><label><span class="req">*</span>会计期间</label><select class="control"><option>2026-12</option></select></div>
+        <div class="field"><label><span class="req">*</span>业务模块</label><select class="control"><option value="">请选择业务模块</option><option>应付</option><option>应收</option><option>库存</option><option>合思</option></select></div>
+        <div class="field"><label><span class="req">*</span>源单据类型</label><select class="control" id="pushType"></select></div>
+        <div class="btns"><button class="btn primary" type="button">批量推送金蝶</button></div>
+      </article>
+      <article class="card">
+        <h3>会计日期更新</h3>
+        <div class="field"><label><span class="req">*</span>业务日期</label><div class="range"><input value="2025-12-01" /><span>至</span><input value="2026-12-31" /></div></div>
+        <div class="field"><label><span class="req">*</span>会计日期</label><div class="range"><input value="2026-12-14" /><span>至</span><input value="2026-12-14" /></div></div>
+        <div class="field"><label><span class="req">*</span>源单据类型</label><select class="control" id="recalcType"></select></div>
+        <div class="btns">
+          <button class="btn primary" id="recalcBtn" type="button">更新会计日期</button>
+          <button class="btn primary" id="importBtn" type="button">导入更新会计日期</button>
+        </div>
+      </article>
+    </section>
+    <section class="panel">
+      <div class="tabs">
+        <div class="tab">会计期间状态管理</div>
+        <div class="tab on">操作记录</div>
+        <div class="tab">推送金蝶异常单据</div>
+      </div>
+      <div class="filters">
+        <select class="control" id="filterType"><option value="">操作类型 请选择</option><option>更新会计日期</option><option>导入更新会计日期</option><option>批量推送金蝶</option><option>批量结账</option></select>
+        <select class="control" id="filterStatus"><option value="">执行状态 请选择</option><option>已完成</option><option>部分处理失败</option><option>处理失败</option><option>执行中</option></select>
+        <button class="btn primary" id="queryBtn" type="button">查询</button>
+        <button class="btn ghost" id="resetBtn" type="button">重置</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>操作时间</th><th>任务编码</th><th>操作类型</th><th>业务模块</th><th>源单据类型</th><th>会计期间</th>
+            <th class="wrap">业务日期/会计日期</th><th>操作人</th><th>执行状态</th><th>成功数量</th><th>跳过数量</th><th>失败数量</th>
+          </tr>
+        </thead>
+        <tbody id="recordBody"></tbody>
+      </table>
+      <div class="pager" id="pager"></div>
+    </section>
+  </main>
+</div>
+
+<div class="mask right" id="importMask">
+  <div class="imp" role="dialog" aria-labelledby="importTitle">
+    <header><span id="importTitle">导入更新会计日期</span><button class="x" id="closeImport" type="button">×</button></header>
+    <div class="body">
+      <div class="cfg">
+        <div><h3>导入配置</h3><p>先下载模板并填写数据，再上传文件提交导入任务。</p></div>
+        <a class="btn primary" id="downloadTpl" href="../../批量更新会计日期导入模板.xlsx" download>下载模板</a>
+      </div>
+      <div class="params">
+        <div class="hd">导入参数</div>
+        <div class="d-row"><div class="d-label"><i>*</i>源单据类型</div><select id="impType"></select></div>
+      </div>
+      <div class="alert"><b>!</b><span>只改会计日期，不改业务日期。文件中的源单据类型必须与本次所选一致。新会计日期所在月份必须尚未结账。已结账、推送中、推送成功的单据不会被改。校验通过的行在确认后写入，失败行不写入。</span></div>
+      <div class="upload" id="drop"></div>
+      <input id="fileInput" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+      <div class="file-tip">支持 .xlsx，单个文件不超过 10MB。</div>
+      <div class="rec-hd">
+        <div><div class="block-title">导入记录</div><div class="hint">提交后在这里查看任务状态，失败文件可下载。</div></div>
+        <button class="btn link" id="btnRefresh" type="button">刷新</button>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr>
+          <th>任务ID</th><th>操作人</th><th>导入时间</th><th>任务状态</th><th>是否异常</th><th>执行信息</th><th>结束时间</th><th>操作</th>
+        </tr></thead>
+        <tbody id="importLogBody"></tbody>
+      </table></div>
+      <div class="pager" id="importPager"></div>
+    </div>
+    <footer>
+      <button class="btn ghost" id="cancelImport" type="button">取消</button>
+      <button class="btn primary" id="submitBtn" type="button" disabled>提交导入</button>
+    </footer>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<aside class="drawer" id="drawer">
+  <header><span id="drawerTitle">操作记录详情</span><button class="x" id="closeDrawer" type="button" style="margin-left:auto;border:0;background:none;font-size:18px;cursor:pointer">×</button></header>
+  <div class="body" id="drawerBody"></div>
+</aside>
+
+<script>
+const ENUMS = ["应收-直接调拨单","应付单（应付入库单）","应付单（应付退货单）","应付账单（采购应付）","应付账单（物流暂估）","应付账单（物流应付）","应付账单（第三方运费账单）","应付账单（运费险账单）","应付账单（广告暂估）","应付账单（广告应付）","应付账单（关联交易-物流暂估）","应付账单（关联交易-物流应付）","应付账单（关联交易-广告费暂估）","应付账单（关联交易-广告费应付）","应付账单（关联交易-服务费）","收付退款单（付款单）","收付退款单（预付款单）","收付退款单（退款单）","收付退款单（收款单）","库存-直接调拨单","库存-其他出入库单","成本调整单","合思-换汇【同主体】","合思-换汇【不同主体】","合思-资金调拨【同主体】","合思-资金调拨【不同主体】","合思-固定资产"];
+const HEADERS = ["源单据类型","单据编号","新会计日期","原会计日期","调整原因"];
+const OPEN_FROM = { "应付": "2025-12", "库存": "2025-12", "应收": "2025-12", "合思": "2026-11" };
+const docs = {
+  "应付账单（物流暂估）|APB2025123100000008": { date: "2025-12-31", close: "未结账", kingdee: "待推送", module: "应付" },
+  "应付账单（物流应付）|APB2025110100000002": { date: "2025-11-30", close: "未结账", kingdee: "待推送", module: "应付" },
+  "应付账单（物流暂估）|APB2025123100000009": { date: "2025-12-31", close: "已结账", kingdee: "待推送", module: "应付" },
+  "应付账单（采购应付）|APB2025120000003": { date: "2025-12-15", close: "未结账", kingdee: "推送成功", module: "应付" },
+  "合思-固定资产|HS2025120001": { date: "2026-12-14", close: "未结账", kingdee: "待推送", module: "合思" },
+  "应收-直接调拨单|AR2025120001": { date: "2025-12-20", close: "未结账", kingdee: "待推送", module: "应收", summarized: true }
+};
+let records = [
+  { time: "2026-12-17 10:56:52", id: "WB20261217105652533", type: "更新会计日期", module: "合思", source: "合思-固定资产", period: "", range: "业务日期 2025-12-01 ~ 2026-12-31\n会计日期 2026-12-14 ~ 2026-12-14", user: "yuanmin (…)", status: "已完成", ok: 1, skip: 0, fail: 0, success: [], fails: [] },
+  { time: "2026-12-17 11:15:17", id: "WB20261217111517071", type: "批量推送金蝶", module: "应收", source: "应收合并单（发货应…", period: "2026-11", range: "业务日期 -\n会计日期 -", user: "zengfanfen…", status: "处理失败", ok: 0, skip: 0, fail: 37, success: [], fails: [] },
+  { time: "2026-12-17 10:30:10", id: "WB20261217103010655", type: "批量推送金蝶", module: "应收", source: "应收合并单（发货应…", period: "2026-11", range: "业务日期 -\n会计日期 -", user: "zengfanfen…", status: "处理失败", ok: 0, skip: 0, fail: 37, success: [], fails: [] },
+  { time: "2026-12-17 10:27:16", id: "WB20261217102716357", type: "批量推送金蝶", module: "应收", source: "应收合并单（发货应…", period: "2026-11", range: "业务日期 -\n会计日期 -", user: "zengfanfen…", status: "处理失败", ok: 0, skip: 0, fail: 37, success: [], fails: [] },
+  { time: "2026-12-17 10:12:56", id: "WB20261217101215672", type: "批量推送金蝶", module: "应收", source: "应收合并单（发货应…", period: "2026-11", range: "业务日期 -\n会计日期 -", user: "zengfanfen…", status: "处理失败", ok: 0, skip: 0, fail: 37, success: [], fails: [] },
+  { time: "2026-12-17 09:36:35", id: "WB20261217093635392", type: "批量推送金蝶", module: "应收", source: "应收合并单（退款应…", period: "2026-11", range: "业务日期 -\n会计日期 -", user: "xiongyash…", status: "部分处理失败", ok: 33, skip: 0, fail: 43, success: [], fails: [] },
+  { time: "2026-12-17 09:34:12", id: "WB20261217093412039", type: "批量推送金蝶", module: "应收", source: "应收合并单（退货应…", period: "2026-11", range: "业务日期 -\n会计日期 -", user: "fushan (付…", status: "处理失败", ok: 0, skip: 0, fail: 10, success: [], fails: [] }
+];
+let filter = { type: "", status: "" };
+let pickedName = "";
+let pickedRows = null;
+let selectedType = "";
+let checkResult = null;
+let importLogs = [];
+let seq = 1;
+
+function moduleOf(type) {
+  if (type.startsWith("应付") || type.startsWith("收付退款")) return "应付";
+  if (type.startsWith("库存") || type === "成本调整单") return "库存";
+  if (type.startsWith("合思")) return "合思";
+  if (type.startsWith("应收")) return "应收";
+  return "";
+}
+function validDate(s) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+function fillSelect(id) {
+  const el = document.getElementById(id);
+  el.innerHTML = '<option value="">请选择源单据类型</option>' + ENUMS.map(v => `<option>${v}</option>`).join("");
+}
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("show"), 2400);
+}
+function statusTag(s) {
+  const cls = s === "已完成" ? "ok" : s === "部分处理失败" ? "part" : s === "执行中" ? "run" : "bad";
+  return `<span class="tag ${cls}">${s}</span>`;
+}
+function renderRecords() {
+  const rows = records.filter(r => (!filter.type || r.type === filter.type) && (!filter.status || r.status === filter.status));
+  const body = document.getElementById("recordBody");
+  body.innerHTML = rows.map(r => `<tr>
+    <td>${r.time}</td>
+    <td><button class="link" data-id="${r.id}">${r.id}</button></td>
+    <td>${r.type}</td><td>${r.module || "—"}</td><td>${r.source || "—"}</td><td>${r.period || "—"}</td>
+    <td class="wrap">${r.range.replace(/\n/g, "<br>")}</td>
+    <td>${r.user}</td><td>${statusTag(r.status)}</td><td>${r.ok}</td><td>${r.skip}</td><td>${r.fail}</td>
+  </tr>`).join("") || `<tr><td class="empty" colspan="12">没有记录</td></tr>`;
+  document.getElementById("pager").textContent = `共 ${rows.length} 条`;
+  body.querySelectorAll("[data-id]").forEach(btn => btn.onclick = () => openDetail(btn.dataset.id));
+}
+function openDetail(id) {
+  const r = records.find(x => x.id === id);
+  document.getElementById("drawerTitle").textContent = r.id + " · " + r.type;
+  let html = `<p>操作人 ${r.user}　${r.time}<br>执行状态 ${r.status}　成功 ${r.ok}　跳过 ${r.skip}　失败 ${r.fail}</p>`;
+  if (r.success && r.success.length) {
+    html += `<h4>成功明细</h4><div class="failbox"><table><thead><tr><th>源单据类型</th><th>单据编号</th><th>业务模块</th><th>原会计日期</th><th>新会计日期</th><th>调整原因</th></tr></thead><tbody>`;
+    html += r.success.map(s => `<tr><td>${s.type}</td><td>${s.no}</td><td>${s.module}</td><td>${s.oldDate || "—"}</td><td>${s.newDate}</td><td>${s.reason}</td></tr>`).join("");
+    html += `</tbody></table></div>`;
+  } else html += `<p class="hint">这条记录没有导入成功明细。</p>`;
+  document.getElementById("drawerBody").innerHTML = html;
+  document.getElementById("drawer").classList.add("show");
+}
+
+function validate(rows) {
+  const data = [];
+  let ignored = 0;
+  rows.forEach((row, idx) => {
+    const no = (row[1] || "").trim();
+    if (no.startsWith("示例-")) { ignored++; return; }
+    data.push({ line: idx + 2, cells: row.map(v => (v || "").trim()) });
+  });
+  if (data.length > 5000) return { fileError: "超过 5000 行，请拆分后导入" };
+  const count = {};
+  data.forEach(r => {
+    const key = r.cells[0] + "|" + r.cells[1];
+    count[key] = (count[key] || 0) + 1;
+  });
+  const pass = [], skip = [], fail = [];
+  data.forEach(r => {
+    const [type, no, next, prev, reason] = r.cells;
+    const reasons = [];
+    if (!type) reasons.push("源单据类型不能为空");
+    else if (!ENUMS.includes(type)) reasons.push("源单据类型不正确");
+    else if (type !== selectedType) reasons.push("源单据类型与导入所选不一致");
+    if (!no) reasons.push("单据编号不能为空");
+    const doc = type && no ? docs[type + "|" + no] : null;
+    if (type && ENUMS.includes(type) && no && !doc) reasons.push("该源单据类型下找不到未作废的单据");
+    if (doc && !doc.date) reasons.push("该单据没有会计日期");
+    if (!next) reasons.push("新会计日期不能为空");
+    else if (!validDate(next)) reasons.push("新会计日期格式不正确");
+    if (prev && !validDate(prev)) reasons.push("原会计日期格式不正确");
+    else if (doc && prev && prev !== (doc.date || "")) reasons.push("原会计日期与当前会计日期不一致");
+    else if (doc && !doc.date && prev) reasons.push("原会计日期与当前会计日期不一致");
+    if (!reason) reasons.push("调整原因不能为空");
+    else if (reason.length > 200) reasons.push("调整原因超过 200 字");
+    if (doc && doc.close === "已结账") reasons.push("单据已结账，不能改会计日期");
+    if (doc && (doc.kingdee === "推送中" || doc.kingdee === "推送成功")) reasons.push(doc.kingdee === "推送中" ? "推送中，不能改会计日期" : "已推送成功，不能改会计日期");
+    if (doc && doc.summarized) reasons.push("已生成汇总单，不能改会计日期");
+    if (doc && validDate(next)) {
+      const mod = moduleOf(type);
+      if (next.slice(0, 7) < OPEN_FROM[mod]) reasons.push("新会计日期所在期间已结账");
+    }
+    if (type && no && count[type + "|" + no] > 1) reasons.push("单据编号在文件中重复");
+    const item = { line: r.line, type, no, next, prev, reason, module: moduleOf(type), oldDate: doc ? doc.date : "" };
+    if (reasons.length) fail.push({ ...item, why: reasons.join("；") });
+    else if (doc && next === doc.date) skip.push({ ...item, why: "会计日期未变化" });
+    else pass.push(item);
+  });
+  return { ignored, total: data.length, pass, skip, fail };
+}
+
+function pushImportLog(status, ok, skip, failN, fails, mods, types) {
+  const id = "AD" + stamp() + String(seq++).padStart(3, "0");
+  const time = nowText();
+  records.unshift({
+    time, id, type: "导入更新会计日期",
+    module: mods.join("、"), source: types.join("、"), period: "",
+    range: pickedName, user: "周强 (lt5783)", status, ok, skip, fail: failN,
+    success: [], fails
+  });
+  importLogs.unshift({
+    id, user: "周强(LT5783)", time, status, abnormal: failN > 0 ? "是" : "否",
+    info: `成功 ${ok}，跳过 ${skip}，失败 ${failN}。${pickedName}`, end: time, fails
+  });
+  renderRecords();
+  renderImportLogs();
+  return id;
+}
+
+function downloadFail(rows) {
+  const head = HEADERS.concat(["失败原因"]);
+  const body = rows.map(r => [r.type, r.no, r.next, r.prev, r.reason, r.why]);
+  const xml = sheetXml(head, body);
+  const name = "批量更新会计日期-失败明细-" + stamp() + ".xlsx";
+  saveXlsx(name, "更新会计日期", xml);
+}
+
+async function readXlsx(file) {
+  const buf = await file.arrayBuffer();
+  const files = await unzip(buf);
+  const wb = files["xl/workbook.xml"] || "";
+  const rels = files["xl/_rels/workbook.xml.rels"] || "";
+  const sheet = [...wb.matchAll(/<sheet [^>]*name="([^"]+)"[^>]*r:id="([^"]+)"/g)].find(m => m[1] === "更新会计日期");
+  if (!sheet) throw new Error("找不到工作表「更新会计日期」");
+  const target = (rels.match(new RegExp('Id="' + sheet[2] + '"[^>]*Target="([^"]+)"')) || [])[1];
+  if (!target) throw new Error("找不到工作表「更新会计日期」");
+  const path = target.startsWith("/") ? target.slice(1) : "xl/" + target.replace(/^\.\.\//, "");
+  const xml = files[path];
+  if (!xml) throw new Error("找不到工作表「更新会计日期」");
+  const sst = sharedStrings(files["xl/sharedStrings.xml"] || "");
+  return parseRows(xml, sst);
+}
+function sharedStrings(xml) {
+  if (!xml) return [];
+  return [...xml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(m => [...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(t => decodeXml(t[1])).join(""));
+}
+function parseRows(xml, sst) {
+  const rows = [];
+  for (const m of xml.matchAll(/<row\b[^>]*r="(\d+)"[^>]*>([\s\S]*?)<\/row>/g)) {
+    const cells = {};
+    for (const c of m[2].matchAll(/<c\b([^>]*)>([\s\S]*?)<\/c>/g)) {
+      const ref = (c[1].match(/\br="([A-Z]+)/) || [])[1];
+      const typ = (c[1].match(/\bt="([^"]+)"/) || [])[1] || "";
+      let text = "";
+      if (typ === "inlineStr") text = [...c[2].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(t => decodeXml(t[1])).join("");
+      else if (typ === "s") text = sst[Number((c[2].match(/<v>([\s\S]*?)<\/v>/) || [])[1] || 0)] || "";
+      else text = decodeXml((c[2].match(/<v>([\s\S]*?)<\/v>/) || [])[1] || "");
+      if (ref) cells[ref] = text;
+    }
+    rows.push({ r: Number(m[1]), cells });
+  }
+  if (!rows.length) throw new Error("表头不符");
+  const head = HEADERS.map((_, i) => rows[0].cells[String.fromCharCode(65 + i)] || "");
+  if (head.join("|") !== HEADERS.join("|")) throw new Error("表头不符");
+  return rows.filter(r => r.r > 1).map(r => HEADERS.map((_, i) => r.cells[String.fromCharCode(65 + i)] || ""));
+}
+function decodeXml(s) { return s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&"); }
+async function unzip(buf) {
+  const view = new DataView(buf);
+  const out = {};
+  let o = 0;
+  const dec = new TextDecoder();
+  while (o + 30 <= view.byteLength) {
+    if (view.getUint32(o, true) !== 0x04034b50) break;
+    const method = view.getUint16(o + 8, true);
+    const compSize = view.getUint32(o + 18, true);
+    const nameLen = view.getUint16(o + 26, true);
+    const extra = view.getUint16(o + 28, true);
+    const name = dec.decode(new Uint8Array(buf, o + 30, nameLen));
+    const start = o + 30 + nameLen + extra;
+    const comp = new Uint8Array(buf, start, compSize);
+    let data = comp;
+    if (method === 8) {
+      const stream = new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      data = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else if (method !== 0) throw new Error("文件无法读取");
+    out[name] = dec.decode(data);
+    o = start + compSize;
+  }
+  return out;
+}
+
+function sheetXml(head, rows) {
+  const all = [head].concat(rows);
+  const body = all.map((r, ri) => `<row r="${ri + 1}">` + r.map((c, ci) => `<c r="${colName(ci)}${ri + 1}" t="inlineStr"><is><t xml:space="preserve">${esc(c == null ? "" : c)}</t></is></c>`).join("") + `</row>`).join("");
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${body}</sheetData></worksheet>`;
+}
+function colName(i) { let s = "", n = i + 1; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function saveXlsx(name, sheetName, sheet) {
+  const files = [
+    ["[Content_Types].xml", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>'],
+    ["_rels/.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ["xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${esc(sheetName)}" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'],
+    ["xl/worksheets/sheet1.xml", sheet]
+  ].map(([n, t]) => ({ name: n, data: new TextEncoder().encode(t) }));
+  const blob = new Blob([zipStore(files)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } return t; })();
+function crc32(buf) { let c = 0xffffffff; for (let i = 0; i < buf.length; i++) c = CRC[(c ^ buf[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function zipStore(entries) {
+  const parts = [];
+  let offset = 0;
+  const central = [];
+  entries.forEach(f => {
+    const name = new TextEncoder().encode(f.name);
+    const crc = crc32(f.data);
+    const lh = new Uint8Array(30); const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint32(14, crc, true);
+    lv.setUint32(18, f.data.length, true); lv.setUint32(22, f.data.length, true); lv.setUint16(26, name.length, true);
+    const ch = new Uint8Array(46); const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint32(16, crc, true);
+    cv.setUint32(20, f.data.length, true); cv.setUint32(24, f.data.length, true); cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true);
+    parts.push(lh, name, f.data); central.push(ch, name);
+    offset += 30 + name.length + f.data.length;
+  });
+  const centralBytes = concat(central);
+  const end = new Uint8Array(22); const ev = new DataView(end.buffer);
+  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, entries.length, true); ev.setUint16(10, entries.length, true);
+  ev.setUint32(12, centralBytes.length, true); ev.setUint32(16, offset, true);
+  return concat(parts.concat([centralBytes, end]));
+}
+function concat(parts) { const len = parts.reduce((n, p) => n + p.length, 0); const out = new Uint8Array(len); let o = 0; parts.forEach(p => { out.set(p, o); o += p.length; }); return out; }
+function stamp() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+}
+function nowText() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+function paintZone() {
+  const drop = document.getElementById("drop");
+  if (pickedName) {
+    drop.innerHTML = `<div class="file-chip"><span class="nm">${esc(pickedName)}</span><button type="button" id="fileRemove">移除</button></div>`;
+    document.getElementById("fileRemove").onclick = e => { e.stopPropagation(); clearFile(); };
+  } else {
+    drop.innerHTML = `<div class="cloud"><svg width="46" height="36" viewBox="0 0 46 36" fill="currentColor"><path d="M36.5 15.2A9 9 0 0 0 19.2 12 7.5 7.5 0 0 0 7.6 20.8 6.2 6.2 0 0 0 8 33h28.2a6.8 6.8 0 0 0 .3-17.8z"/></svg></div><strong>拖拽文件到这里，或点击选择文件</strong><div>支持粘贴文件上传</div>`;
+  }
+}
+function clearFile() {
+  pickedName = "";
+  pickedRows = null;
+  checkResult = null;
+  document.getElementById("fileInput").value = "";
+  paintZone();
+  syncSubmit();
+}
+function syncSubmit() {
+  const btn = document.getElementById("submitBtn");
+  if (checkResult && !checkResult.fileError && checkResult.pass.length) {
+    btn.disabled = false;
+    btn.textContent = "确认更新";
+  } else {
+    btn.disabled = !pickedRows || !selectedType;
+    btn.textContent = "提交导入";
+  }
+}
+function renderImportLogs() {
+  const body = document.getElementById("importLogBody");
+  body.innerHTML = importLogs.map(r => `<tr>
+    <td>${r.id}</td><td>${r.user}</td><td>${r.time}</td><td>${statusTag(r.status)}</td>
+    <td class="${r.abnormal === "是" ? "yes" : ""}">${r.abnormal}</td>
+    <td class="wrap">${esc(r.info)}</td><td>${r.end}</td>
+    <td>${r.fails && r.fails.length ? `<button class="btn link" data-log="${r.id}" type="button">下载</button>` : "—"}</td>
+  </tr>`).join("") || `<tr><td class="empty" colspan="8">暂无导入记录</td></tr>`;
+  document.getElementById("importPager").textContent = `共 ${importLogs.length} 条`;
+  body.querySelectorAll("[data-log]").forEach(btn => btn.onclick = () => {
+    const row = importLogs.find(x => x.id === btn.dataset.log);
+    if (row) downloadFail(row.fails);
+  });
+}
+function openImport() {
+  paintZone();
+  renderImportLogs();
+  syncSubmit();
+  document.getElementById("importMask").classList.add("show");
+}
+function closeImport() {
+  checkResult = null;
+  syncSubmit();
+  document.getElementById("importMask").classList.remove("show");
+}
+async function onFile(file) {
+  if (!file) return;
+  if (!/\.xlsx$/i.test(file.name) || file.size > 10 * 1024 * 1024) {
+    toast(!/\.xlsx$/i.test(file.name) ? "只接受 .xlsx" : "文件超过 10MB");
+    return;
+  }
+  try {
+    pickedRows = await readXlsx(file);
+    pickedName = file.name;
+    checkResult = null;
+    paintZone();
+    syncSubmit();
+  } catch (e) {
+    toast(e.message || "文件无法读取");
+    pickedRows = null;
+    syncSubmit();
+  }
+}
+async function runCheck() {
+  if (!pickedRows) return;
+  document.getElementById("submitBtn").disabled = true;
+  checkResult = validate(pickedRows);
+  if (checkResult.fileError) {
+    toast(checkResult.fileError);
+    checkResult = null;
+    syncSubmit();
+    return;
+  }
+  if (!checkResult.pass.length) {
+    pushImportLog(checkResult.fail.length ? "处理失败" : "已完成", 0, checkResult.skip.length, checkResult.fail.length, checkResult.fail, selectedType ? [moduleOf(selectedType)] : [], selectedType ? [selectedType] : []);
+    checkResult = null;
+    toast("没有可更新的行，结果已记入导入记录");
+  }
+  syncSubmit();
+}
+function applyUpdate() {
+  const res = checkResult;
+  const written = [];
+  const lateFail = [];
+  res.pass.forEach(item => {
+    const again = validate([[item.type, item.no, item.next, item.prev, item.reason]]);
+    if (again.pass.length === 1) {
+      docs[item.type + "|" + item.no].date = item.next;
+      written.push(item);
+    } else {
+      const why = (again.fail[0] && again.fail[0].why) || (again.skip[0] && again.skip[0].why) || "单据状态已变化";
+      lateFail.push({ ...item, why });
+    }
+  });
+  const fail = res.fail.concat(lateFail);
+  const ok = written.length;
+  const failN = fail.length;
+  let status = "已完成";
+  if (ok > 0 && failN > 0) status = "部分处理失败";
+  else if (ok === 0 && failN > 0) status = "处理失败";
+  const mods = [...new Set(written.map(x => x.module))];
+  const types = selectedType ? [selectedType] : [...new Set(written.map(x => x.type))];
+  const id = "AD" + stamp() + String(seq++).padStart(3, "0");
+  const entry = {
+    time: nowText(), id, type: "导入更新会计日期",
+    module: mods.join("、"), source: types.join("、"), period: "",
+    range: pickedName, user: "周强 (lt5783)", status, ok, skip: res.skip.length, fail: failN,
+    success: written.map(x => ({ type: x.type, no: x.no, module: x.module, oldDate: x.oldDate, newDate: x.next, reason: x.reason })),
+    fails: fail
+  };
+  records.unshift(entry);
+  importLogs.unshift({
+    id, user: "周强(LT5783)", time: entry.time, status, abnormal: failN > 0 ? "是" : "否",
+    info: `成功 ${ok}，跳过 ${res.skip.length}，失败 ${failN}。${pickedName}`, end: entry.time, fails: fail
+  });
+  renderRecords();
+  renderImportLogs();
+  checkResult = null;
+  syncSubmit();
+  toast("会计日期已按文件写入");
+}
+
+fillSelect("pushType");
+fillSelect("recalcType");
+fillSelect("impType");
+document.getElementById("impType").onchange = () => {
+  selectedType = document.getElementById("impType").value;
+  checkResult = null;
+  syncSubmit();
+};
+renderRecords();
+document.getElementById("importBtn").onclick = openImport;
+document.getElementById("closeImport").onclick = closeImport;
+document.getElementById("cancelImport").onclick = closeImport;
+document.getElementById("recalcBtn").onclick = () => toast("本按钮按业务日期重算，不接受指定日期。要写成指定的一天，用「导入更新会计日期」。");
+document.getElementById("drop").onclick = e => { if (e.target.id === "fileRemove") return; document.getElementById("fileInput").click(); };
+document.getElementById("fileInput").onchange = e => onFile(e.target.files[0]);
+const drop = document.getElementById("drop");
+drop.ondragover = e => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove("over"); onFile(e.dataTransfer.files[0]); };
+document.addEventListener("paste", e => {
+  if (!document.getElementById("importMask").classList.contains("show")) return;
+  const file = e.clipboardData && e.clipboardData.files && e.clipboardData.files[0];
+  if (file) onFile(file);
+});
+document.getElementById("submitBtn").onclick = () => {
+  if (checkResult && checkResult.pass && checkResult.pass.length) applyUpdate();
+  else runCheck();
+};
+document.getElementById("btnRefresh").onclick = renderImportLogs;
+paintZone();
+renderImportLogs();
+document.getElementById("queryBtn").onclick = () => { filter.type = document.getElementById("filterType").value; filter.status = document.getElementById("filterStatus").value; renderRecords(); };
+document.getElementById("resetBtn").onclick = () => { document.getElementById("filterType").value = ""; document.getElementById("filterStatus").value = ""; filter = { type: "", status: "" }; renderRecords(); };
+document.getElementById("closeDrawer").onclick = () => document.getElementById("drawer").classList.remove("show");
+</script>
+</body>
+</html>
