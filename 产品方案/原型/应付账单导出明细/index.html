@@ -3,164 +3,224 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>应付账单导出 - LT-FMS</title>
+<title>应付账单导出明细 - LT-FMS</title>
 <style>
   :root {
     --blue: #1677ff;
     --blue-bg: #e6f4ff;
+    --green: #52c41a;
     --text: #1f1f1f;
-    --sub: #8c8c8c;
+    --muted: #8c8c8c;
     --line: #f0f0f0;
     --border: #d9d9d9;
-    --page: #f5f7fa;
+    --bg: #f0f2f5;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; }
-  body {
-    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
-    color: var(--text);
-    background: var(--page);
-    font-size: 13px;
-  }
-  button, input { font-family: inherit; font-size: 13px; }
-  .topbar {
-    height: 48px; background: #fff; display: flex; align-items: center;
-    padding: 0 16px; border-bottom: 1px solid #eef0f3;
-  }
-  .logo {
-    width: 28px; height: 28px; border-radius: 6px; background: var(--blue); color: #fff;
-    display: grid; place-items: center; font-weight: 700; margin-right: 8px;
-  }
-  .brand { font-weight: 700; }
-  .brand small { display: block; font-weight: 400; color: var(--sub); font-size: 11px; }
-  .crumb { margin-left: 28px; color: #595959; }
-  .crumb b { color: var(--text); }
-  .shell { display: flex; min-height: calc(100vh - 48px); }
-  .side { width: 208px; background: #fff; border-right: 1px solid #eef0f3; padding: 12px 8px; flex: none; }
-  .menu-item, .menu-sub { height: 36px; display: flex; align-items: center; padding: 0 12px; border-radius: 6px; color: #434343; }
-  .menu-sub { padding-left: 28px; }
-  .menu-sub.active { background: var(--blue-bg); color: var(--blue); font-weight: 600; }
-  .main { flex: 1; min-width: 0; padding: 12px; }
-  .card { background: #fff; border-radius: 8px; padding: 14px 16px; }
-  .toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .toolbar h2 { margin: 0; font-size: 16px; }
+  html, body { height: 100%; margin: 0; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: var(--text); background: var(--bg); font-size: 13px; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .app { display: flex; flex-direction: column; height: 100%; min-width: 1280px; }
+  .top { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 16px; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 8px; }
+  .logo i { width: 28px; height: 28px; border-radius: 6px; background: var(--blue); color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 700; }
+  .logo b { display: block; font-size: 14px; line-height: 1.1; }
+  .logo small { display: block; color: var(--muted); font-size: 11px; font-weight: 400; }
+  .crumb { color: var(--muted); flex: 1; }
+  .crumb b { color: var(--text); font-weight: 500; }
+  .user { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: #91caff; color: #0958d9; display: grid; place-items: center; }
+  .body-row { flex: 1; min-height: 0; display: flex; }
+  .side { width: 208px; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; }
+  .search { margin: 12px; height: 32px; border-radius: 6px; background: #f5f5f5; color: var(--muted); display: flex; align-items: center; justify-content: space-between; padding: 0 10px; font-size: 12px; }
+  .search kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; background: #fff; font-family: inherit; }
+  .menu { padding: 4px 0 16px; overflow: auto; }
+  .menu .item, .menu .sub { height: 40px; display: flex; align-items: center; padding: 0 16px; }
+  .menu .sub { padding-left: 44px; color: #595959; }
+  .menu .sub.deep { padding-left: 56px; }
+  .menu .sub.on { background: var(--blue-bg); color: var(--blue); }
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .ctabs { height: 40px; background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: stretch; padding: 0 8px; }
+  .ctabs button { border: 0; background: transparent; color: #595959; padding: 0 14px; }
+  .ctabs button.on { color: var(--blue); box-shadow: inset 0 -2px 0 var(--blue); }
+  .content { flex: 1; overflow: auto; padding: 12px; }
+  .card { background: #fff; border-radius: 4px; }
+  .filters { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px 16px; padding: 16px 16px 4px; }
+  .f { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .f label { width: 118px; flex: none; text-align: right; color: #595959; font-size: 12px; white-space: nowrap; }
+  .f input, .f select { width: 100%; height: 32px; border: 1px solid var(--border); border-radius: 6px; padding: 0 8px; background: #fff; min-width: 0; }
+  .range { display: flex; align-items: center; gap: 6px; width: 100%; }
+  .range input { flex: 1; }
+  .toolbar { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
   .spacer { flex: 1; }
-  .btn { height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--border); background: #fff; cursor: pointer; }
-  .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { border-bottom: 1px solid var(--line); padding: 10px 8px; text-align: left; white-space: nowrap; }
+  .btn { height: 32px; padding: 0 14px; border-radius: 6px; border: 1px solid var(--border); background: #fff; }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.green { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn.ghost { border: 0; background: transparent; color: #595959; }
+  .table-wrap { overflow: auto; }
+  table { width: max-content; min-width: 100%; border-collapse: collapse; }
+  th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
   th { background: #fafafa; color: #595959; font-weight: 500; }
-  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; justify-content: flex-end; z-index: 20; }
+  .pager { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 16px; color: #595959; }
+  .pager b, .pager .pg { display: inline-grid; place-items: center; min-width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 4px; background: #fff; }
+  .pager b { border-color: var(--blue); color: var(--blue); }
+  .mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; justify-content: flex-end; z-index: 20; }
   .mask.show { display: flex; }
-  .drawer { width: 460px; max-width: 100%; height: 100%; background: #fff; display: flex; flex-direction: column; }
+  .drawer { width: 460px; height: 100%; background: #fff; display: flex; flex-direction: column; }
   .drawer header { height: 52px; padding: 0 16px; display: flex; align-items: center; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 600; }
-  .drawer header .x { margin-left: auto; border: 0; background: none; font-size: 18px; color: #8c8c8c; cursor: pointer; }
-  .hint { margin: 12px 16px 0; padding: 8px 10px; background: #fff7e6; color: #ad6800; border-radius: 6px; }
-  .tabs { display: flex; gap: 4px; padding: 12px 16px 0; flex-wrap: wrap; }
-  .tab { height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; color: #434343; }
-  .tab.on { border-color: var(--blue); color: var(--blue); background: var(--blue-bg); font-weight: 600; }
-  .tab.locked { color: #bfbfbf; background: #fafafa; cursor: not-allowed; }
-  .tab .count { margin-left: 4px; color: var(--blue); }
-  .tools { display: flex; gap: 12px; padding: 10px 16px; color: var(--blue); }
-  .tools button { border: 0; background: none; color: var(--blue); cursor: pointer; padding: 0; }
-  .fields { flex: 1; overflow: auto; padding: 0 16px 12px; }
-  .field { display: flex; align-items: center; gap: 8px; min-height: 32px; }
-  .field input { width: 14px; height: 14px; }
-  .drawer footer { border-top: 1px solid var(--line); padding: 12px 16px; }
-  .summary { color: #595959; margin-bottom: 10px; }
-  .actions { display: flex; justify-content: flex-end; gap: 8px; }
-  .toast {
-    position: fixed; left: 50%; top: 72px; transform: translateX(-50%);
-    background: rgba(0,0,0,.78); color: #fff; padding: 8px 14px; border-radius: 6px;
-    display: none; z-index: 40;
-  }
+  .drawer header .x { margin-left: auto; border: 0; background: none; font-size: 18px; color: var(--muted); }
+  .drawer .body { flex: 1; overflow: auto; padding: 14px 16px 8px; }
+  .scope { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
+  .scope b { margin-right: 4px; }
+  .scope label { display: inline-flex; align-items: center; gap: 6px; }
+  .pick-hd { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .pick-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .pick-row .count { color: var(--muted); white-space: nowrap; }
+  .pick-row button { border: 0; background: none; color: var(--blue); padding: 0; white-space: nowrap; }
+  .q { flex: 1; height: 32px; border: 1px solid var(--border); border-radius: 6px; padding: 0 8px; }
+  .group { border-bottom: 1px solid #f5f5f5; }
+  .group.locked { opacity: .45; }
+  .ghd { display: flex; align-items: center; gap: 8px; min-height: 36px; }
+  .ghd .twist { width: 16px; border: 0; background: none; color: #8c8c8c; padding: 0; }
+  .ghd .name { font-weight: 600; }
+  .ghd .req { color: #ff4d4f; margin-left: 4px; font-weight: 400; }
+  .kids { padding: 0 0 6px 28px; }
+  .kid { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+  .kid .key { margin-left: auto; color: #bfbfbf; font-size: 12px; }
+  .kid.must { color: #595959; }
+  .note { margin-top: 10px; color: var(--muted); line-height: 1.6; }
+  .drawer footer { border-top: 1px solid var(--line); padding: 12px 16px; display: flex; justify-content: flex-end; gap: 8px; }
+  .drawer footer .link { margin-right: auto; border: 0; background: none; color: var(--blue); }
+  .toast { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); background: rgba(0,0,0,.78); color: #fff; padding: 8px 14px; border-radius: 6px; display: none; z-index: 40; }
   .toast.show { display: block; }
-  .result { margin-top: 12px; background: #fff; border-radius: 8px; padding: 14px 16px; display: none; }
+  .result { margin: 12px; background: #fff; border-radius: 4px; padding: 12px 16px; display: none; }
   .result.show { display: block; }
-  .result h3 { margin: 0 0 8px; font-size: 14px; }
 </style>
 </head>
 <body>
-  <div class="topbar">
-    <div class="logo">F</div>
-    <div class="brand">LT-FMS<small>财务中台</small></div>
+<div class="app">
+  <div class="top">
+    <div class="logo"><i>F</i><div><b>LT-FMS</b><small>财务中台</small></div></div>
     <div class="crumb">对账中心 / 应付管理 / <b>应付账单</b></div>
+    <div class="user"><span class="avatar">周</span><span>周强<br>财务系统 财务产品开发人员</span></div>
   </div>
-  <div class="shell">
+  <div class="body-row">
     <aside class="side">
-      <div class="menu-item">应付管理</div>
-      <div class="menu-sub active">应付账单</div>
-      <div class="menu-sub">付款申请单</div>
-      <div class="menu-sub">收付退款单</div>
+      <div class="search"><span>搜索菜单</span><kbd>Ctrl K</kbd></div>
+      <div class="menu">
+        <div class="item">首页</div>
+        <div class="item">数据中心</div>
+        <div class="item">报表中心</div>
+        <div class="item">通用模块</div>
+        <div class="item">对账中心</div>
+        <div class="sub">对账工作台</div>
+        <div class="item" style="padding-left:28px">应付管理</div>
+        <div class="sub deep on">应付账单</div>
+        <div class="sub deep">付款管理</div>
+        <div class="sub deep">应付余额表</div>
+        <div class="sub">应收管理</div>
+        <div class="sub">库存管理</div>
+        <div class="sub">合同管理</div>
+      </div>
     </aside>
-    <main class="main">
-      <div class="card">
-        <div class="toolbar">
-          <h2>应付账单</h2>
-          <span class="spacer"></span>
-          <button class="btn primary" id="btn-export">导出</button>
+    <section class="main">
+      <div class="ctabs"><button class="on">应付账单</button><button>广告费返点台账</button></div>
+      <div class="content">
+        <div class="card">
+          <div class="filters" id="filters"></div>
+          <div class="toolbar">
+            <button class="btn primary" id="btn-query">查询</button>
+            <button class="btn" id="btn-reset">重置</button>
+            <button class="btn green" id="btn-export">导出</button>
+            <button class="btn primary" id="btn-cols">编辑表头</button>
+            <span class="spacer"></span>
+            <button class="btn ghost" id="btn-expand">展开</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="check-all" /></th>
+                  <th>序号</th><th>应付账单号</th><th>账单类型</th><th>业务场景类型</th><th>采购单结算方式</th>
+                  <th>退货单类型</th><th>退货单退货来源</th><th>退货单收款状态</th><th>退款单收款方式</th>
+                  <th>来源单据号</th><th>服务商/供应商名称</th><th>应付金额</th><th>账单状态</th><th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+          <div class="pager"><span>共 65 条</span><span class="pg">20条/页</span><b>1</b><span class="pg">2</span><span class="pg">3</span><span class="pg">4</span></div>
         </div>
-        <table>
-          <thead>
-            <tr><th></th><th>应付账单号</th><th>账单类型</th><th>供应商/服务商名称</th><th>币种</th><th>金额</th><th>账单状态</th></tr>
-          </thead>
-          <tbody>
-            <tr><td><input type="checkbox" checked /></td><td>AP202612210001</td><td>物流应付</td><td>递四方速递有限公司</td><td>USD</td><td>416.48</td><td>已确认</td></tr>
-            <tr><td><input type="checkbox" /></td><td>AP202612210018</td><td>采购应付</td><td>义乌市示例供应商</td><td>CNY</td><td>12,800.00</td><td>已确认</td></tr>
-            <tr><td><input type="checkbox" /></td><td>AP202612210026</td><td>运费险</td><td>Seel Technologies</td><td>USD</td><td>920.18</td><td>已确认</td></tr>
-          </tbody>
-        </table>
+        <div class="result" id="result"></div>
       </div>
-      <div class="result" id="result">
-        <h3>导出结果示意</h3>
-        <div id="result-text"></div>
-      </div>
-    </main>
+    </section>
   </div>
+</div>
 
-  <div class="mask" id="mask">
-    <div class="drawer">
-      <header>导出字段 <button class="x" id="btn-close">×</button></header>
-      <div class="hint">默认导出主表。同一次导出只能选择一种明细，主表可以和这一种明细一起导出。</div>
-      <div class="tabs" id="tabs"></div>
-      <div class="tools">
-        <button type="button" id="btn-all">全选本类</button>
-        <button type="button" id="btn-none">取消本类</button>
-        <button type="button" id="btn-reset">恢复默认</button>
+<div class="mask" id="mask">
+  <div class="drawer">
+    <header>应付账单导出 <button class="x" id="btn-close">×</button></header>
+    <div class="body">
+      <div class="scope">
+        <b>导出范围</b>
+        <label><input type="radio" name="scope" value="query" checked /> 当前所选 (<span id="scope-query">0</span> 项)</label>
+        <label><input type="radio" name="scope" value="checked" /> 已勾选 (<span id="scope-checked">0</span> 项)</label>
       </div>
-      <div class="fields" id="fields"></div>
-      <footer>
-        <div class="summary" id="summary">本次导出：主表</div>
-        <div class="actions">
-          <button class="btn" id="btn-cancel">取消</button>
-          <button class="btn primary" id="btn-ok">立即导出</button>
-        </div>
-      </footer>
+      <div class="pick-hd"><b>导出字段</b></div>
+      <div class="pick-row">
+        <input class="q" id="field-q" placeholder="请输入" />
+        <span class="count" id="picked-count"></span>
+        <button type="button" id="btn-all">全选</button>
+        <button type="button" id="btn-none">清空</button>
+      </div>
+      <div id="tree"></div>
+      <div class="note">应付账单号必须勾选。同一次导出只能选择一种明细。导出任务会提交到导出异步处理，请前往任务中心查看。</div>
     </div>
+    <footer>
+      <button class="link" type="button" id="btn-task">任务中心</button>
+      <button class="btn" type="button" id="btn-default">恢复默认</button>
+      <button class="btn" type="button" id="btn-cancel">取消</button>
+      <button class="btn primary" type="button" id="btn-ok">提交导出</button>
+    </footer>
   </div>
-  <div class="toast" id="toast"></div>
+</div>
+<div class="toast" id="toast"></div>
 
 <script>
-const MAIN = ["应付账单号","账单类型","单据类型","结算方式","退货单类型","退货来源","退款收款状态","退款渠道","来源单据号","账单开始日期","账单结束日期","账单生成时间","账单状态","供应商/服务商名称","供应商/服务商编码","费用付款组织名称","费用付款组织编码","提交人姓名","提交人钉钉工号","提交部门名称","消费事由","币种","金额","税率","未税金额","税额","来源账单链接","备注","付款类型","付款方式","供应商账户类型","账户名称","供应商账号","开户行","银行国际代码","银行所在地","收款人地址","收款人地址/国家/地区","收款银行所在国家","付款状态","已核销金额","未核销金额","核销状态","是否关联交易","合同号","暂估账单对应应付账单号","是否已红冲","红冲时间","结账期间","结账状态","结账时间","结账人姓名"];
+const MAIN = [
+  ["应付账单号","billNo",true],["账单类型","billTypeName"],["业务场景类型","documentTypeName"],["采购单结算方式","settleTypeName"],
+  ["退货单类型","returnOrderTypeName"],["退货单退货来源","returnSourceName"],["退款单收款状态","refundReceiveStatusName"],["退款单收款方式","refundChannelName"],
+  ["来源单据号","sourceOrderNo"],["账单开始日期","billStartDate"],["账单结束日期","billEndDate"],["账单生成时间","billGenerateTime"],
+  ["账单状态",""],["供应商/服务商名称",""],["供应商/服务商编码",""],["费用付款组织名称",""],["费用付款组织编码",""],
+  ["提交人姓名",""],["提交人钉钉工号",""],["提交部门名称",""],["消费事由",""],["币种",""],["金额",""],["税率",""],["未税金额",""],["税额",""],
+  ["来源账单链接",""],["备注",""],["付款类型",""],["付款方式",""],["供应商账户类型",""],["账户名称",""],["供应商账号",""],["开户行",""],
+  ["银行国际代码",""],["银行所在地",""],["收款人地址",""],["收款人地址/国家/地区",""],["收款银行所在国家",""],["付款状态",""],
+  ["已核销金额",""],["未核销金额",""],["核销状态",""],["是否关联交易",""],["合同号",""],["暂估账单对应应付账单号",""],
+  ["是否已红冲",""],["红冲时间",""],["结账期间",""],["结账状态",""],["结账时间",""],["结账人姓名",""]
+];
 const GROUPS = [
-  { id: "main", name: "主表", detail: false, fields: MAIN },
-  { id: "fee", name: "费用明细", detail: true, fields: ["费用发生组织","费用发生组织编码","费用明细类型","币别","应付单号","应付单类型","补扣款类型","单据状态","业务系统单据号","PO单完结原因","关联PO单据编号","SKU","商品名称","SKU成本单价","明细税率","SKU数量（入库/退货）","明细应付金额","金蝶单据明细行ID","寄件日期","运单号","运费","采购订单号","平台","店铺","店铺名称","国家","发货仓库","渠道","业务单据编号","海外仓单号","全程单号","系统发货时间","物流商发货时间","费用类型","计费项目","合思费用类型","原币金额","本币金额","明细备注","投放渠道","广告账户ID","广告账户名称","账户类型","发生时间","广告费用","返点比例","计提返点","前端订单号","付款时间","发货时间","运费险金额"] },
-  { id: "sum", name: "费用明细合计", detail: true, fields: ["账单明细号","费用发生组织","费用明细类型","费用项目编码","关联交易服务成本","关联交易加成比例","应付金额","币别","店铺","费用承担部门","会计日期","金蝶推送时间","金蝶推送状态","金蝶单据名称","金蝶单据号","推送失败原因"] },
-  { id: "pay", name: "付款费用明细", detail: true, fields: ["合思费用类型","付款明细金额","原币币种","支付金额","支付币种","发票","账单汇率","差额人民币金额"] },
-  { id: "refund", name: "收付退款单", detail: true, fields: ["PMS单据ID","FMS单据ID","合思付款单ID","单据类型","收款/付款时间","收款/付款账户名称","收款/付款账户账号","退款/付款金额","退款/付款币种","结算金额","结算币种","本次占用扣减","支付流水号","支付回执单"] }
+  { id: "main", name: "主表", detail: false, fields: MAIN.map(x => ({ name: x[0], key: x[1], required: !!x[2] })) },
+  { id: "sum", name: "费用明细合计", detail: true, fields: ["账单明细号","费用发生组织","费用明细类型","费用项目编码","关联交易服务成本","关联交易加成比例","应付金额","币别","店铺","费用承担部门","会计日期","金蝶推送时间","金蝶推送状态","金蝶单据名称","金蝶单据号","推送失败原因"].map(name => ({ name })) },
+  { id: "pay", name: "付款费用明细", detail: true, fields: ["合思费用类型","付款明细金额","原币币种","支付金额","支付币种","发票","账单汇率","差额人民币金额"].map(name => ({ name })) },
+  { id: "refund", name: "收付退款单", detail: true, fields: ["PMS单据ID","FMS单据ID","合思付款单ID","单据类型","收款/付款时间","收款/付款账户名称","收款/付款账户账号","退款/付款金额","退款/付款币种","结算金额","结算币种","本次占用扣减","支付流水号","支付回执单"].map(name => ({ name })) },
+  { id: "fee", name: "费用明细", detail: true, fields: ["费用发生组织","费用发生组织编码","费用明细类型","币别","应付单号","应付单类型","补扣款类型","单据状态","业务系统单据号","PO单完结原因","关联PO单据编号","SKU","商品名称","SKU成本单价","明细税率","SKU数量（入库/退货）","明细应付金额","金蝶单据明细行ID","寄件日期","运单号","运费","采购订单号","平台","店铺","店铺名称","国家","发货仓库","渠道","业务单据编号","海外仓单号","全程单号","系统发货时间","物流商发货时间","费用类型","计费项目","合思费用类型","原币金额","本币金额","明细备注","投放渠道","广告账户ID","广告账户名称","账户类型","发生时间","广告费用","返点比例","计提返点","前端订单号","付款时间","发货时间","运费险金额"].map(name => ({ name })) }
+];
+const BILLS = [
+  ["ICAPB202612220001","关联交易-物流应付","物流小包账单-待付款","-","-","-","-","-","LOG-220001","递四方速递有限公司","416.48","正常"],
+  ["APB202612220002","物流应付","物流小包账单-待付款","-","-","-","-","-","LOG-220002","递四方速递有限公司","416.48","正常"],
+  ["ICAPB202612220003","关联交易-物流暂估","物流小包账单","-","-","-","-","-","LOG-220003","递四方速递有限公司","1280.00","正常"],
+  ["APB202612220004","物流暂估","物流小包账单","-","-","-","-","-","LOG-220004","递四方速递有限公司","1280.00","正常"],
+  ["ICAPB202612220005","关联交易-物流暂估","物流小包账单","-","-","-","-","-","LOG-220005","递四方速递有限公司","860.20","正常"],
+  ["APB202612220006","物流暂估","物流小包账单","-","-","-","-","-","LOG-220006","递四方速递有限公司","860.20","正常"],
+  ["ICAPB202612220007","关联交易-物流应付","物流小包账单-待付款","-","-","-","-","-","LOG-220007","递四方速递有限公司","416.48","正常"]
 ];
 
-let active = "main";
+let filtersOpen = false;
+let query = {};
+let checked = new Set();
 let selected = {};
-function reset() {
-  selected = {};
-  GROUPS.forEach(g => { selected[g.id] = new Set(g.id === "main" ? g.fields : []); });
-  active = "main";
-  render();
-}
-function detailPicked() {
-  return GROUPS.find(g => g.detail && selected[g.id].size > 0) || null;
-}
+let openGroup = { main: true, sum: false, pay: false, refund: false, fee: false };
+
 function toast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;
@@ -168,86 +228,206 @@ function toast(msg) {
   clearTimeout(toast.timer);
   toast.timer = setTimeout(() => el.classList.remove("show"), 2200);
 }
-function render() {
-  const picked = detailPicked();
-  document.getElementById("tabs").innerHTML = GROUPS.map(g => {
-    const locked = g.detail && picked && picked.id !== g.id;
-    const n = selected[g.id].size;
-    return `<button type="button" class="tab ${g.id===active?"on":""} ${locked?"locked":""}" data-id="${g.id}">${g.name}${n?`<span class="count">${n}</span>`:""}</button>`;
-  }).join("");
-  const group = GROUPS.find(g => g.id === active);
-  document.getElementById("fields").innerHTML = group.fields.map(name => {
-    const on = selected[group.id].has(name);
-    return `<label class="field"><input type="checkbox" data-name="${name}" ${on?"checked":""}/>${name}</label>`;
-  }).join("");
-  const parts = [];
-  if (selected.main.size) parts.push("主表");
-  if (picked) parts.push(picked.name);
-  document.getElementById("summary").textContent = "本次导出：" + (parts.join(" + ") || "未选择字段");
+function field(label, control) {
+  return `<div class="f"><label>${label}</label>${control}</div>`;
 }
-document.getElementById("tabs").onclick = (e) => {
-  const btn = e.target.closest(".tab");
-  if (!btn) return;
-  const id = btn.dataset.id;
-  const group = GROUPS.find(g => g.id === id);
+function sel(id, value, options, placeholder) {
+  return `<select id="${id}"><option value="">${placeholder}</option>${options.map(o => `<option ${o===value?"selected":""}>${o}</option>`).join("")}</select>`;
+}
+function renderFilters() {
+  const more = filtersOpen ? [
+    field("应付币种", sel("f-currency", query.currency, ["USD","CNY"], "请选择应付币种")),
+    field("提交人", `<input id="f-submitter" placeholder="请输入提交人" value="${query.submitter || ""}" />`),
+    field("账单付款状态", sel("f-pay", query.pay, ["待付款","付款中","全部付款"], "请选择账单付款状态")),
+    field("导入任务ID", `<input id="f-task" placeholder="请输入导入任务ID" value="${query.task || ""}" />`)
+  ].join("") : "";
+  document.getElementById("filters").innerHTML = [
+    field("应付账单号", `<input id="f-no" placeholder="请输入应付账单号" value="${query.no || ""}" />`),
+    field("账单类型", sel("f-type", query.type, ["物流应付","物流暂估","关联交易-物流应付","关联交易-物流暂估","采购应付"], "请选择账单类型")),
+    field("业务场景类型", sel("f-scene", query.scene, ["物流小包账单-待付款","物流小包账单"], "请选择业务场景类型")),
+    field("采购单结算方式", sel("f-settle", query.settle, ["账期","现结"], "请选择采购单结算方式")),
+    field("退货单类型", sel("f-returnType", query.returnType, ["仅退款","退货退款"], "请选择退货单类型")),
+    field("退货单退货来源", sel("f-returnFrom", query.returnFrom, ["在途退","上架退"], "请选择退货单退货来源")),
+    field("退货单收款状态", sel("f-returnPay", query.returnPay, ["已收款","冲应付"], "请选择退货单收款状态")),
+    field("退款单收款方式", sel("f-refundWay", query.refundWay, ["线上（平台）","线下（转账）"], "请选择退款单收款方式")),
+    field("来源单据号", `<input id="f-source" placeholder="请输入来源单据号" value="${query.source || ""}" />`),
+    field("账单状态", sel("f-status", query.status, ["正常","已作废"], "请选择账单状态")),
+    field("服务商/供应商名称", `<input id="f-supplier" placeholder="请搜索服务商/供应商名称" value="${query.supplier || ""}" />`),
+    field("费用付款组织", `<input id="f-org" placeholder="请输入" value="${query.org || ""}" />`),
+    field("付款类型", sel("f-payType", query.payType, ["正常付款","预付款"], "请选择付款类型")),
+    field("付款方式", sel("f-payMethod", query.payMethod, ["银行卡支付","beepay"], "请选择付款方式")),
+    field("核销状态", sel("f-verify", query.verify, ["待核销","部分核销","已核销"], "请选择核销状态")),
+    field("是否关联交易", sel("f-related", query.related, ["是","否"], "请选择")),
+    field("结账状态", sel("f-settleStatus", query.settleStatus, ["未结账","已结账"], "请选择结账状态")),
+    field("账单开始日期", `<input id="f-billStart" placeholder="开始日期" value="${query.billStart || ""}" />`),
+    field("账单结束日期", `<input id="f-billEnd" placeholder="结束日期" value="${query.billEnd || ""}" />`),
+    field("开始日期", `<div class="range"><input id="f-start" placeholder="开始日期" value="${query.start || ""}" /><span>至</span><input id="f-end" placeholder="结束日期" value="${query.end || ""}" /></div>`),
+    more
+  ].join("");
+  document.getElementById("btn-expand").textContent = filtersOpen ? "收起" : "展开";
+}
+function readFilters() {
+  const val = id => (document.getElementById(id) || {}).value || "";
+  query = {
+    no: val("f-no"), type: val("f-type"), scene: val("f-scene"), settle: val("f-settle"),
+    returnType: val("f-returnType"), returnFrom: val("f-returnFrom"), returnPay: val("f-returnPay"),
+    refundWay: val("f-refundWay"), source: val("f-source"), status: val("f-status"),
+    supplier: val("f-supplier"), org: val("f-org"), payType: val("f-payType"), payMethod: val("f-payMethod"),
+    verify: val("f-verify"), related: val("f-related"), settleStatus: val("f-settleStatus"),
+    billStart: val("f-billStart"), billEnd: val("f-billEnd"), start: val("f-start"), end: val("f-end"),
+    currency: val("f-currency"), submitter: val("f-submitter"), pay: val("f-pay"), task: val("f-task")
+  };
+}
+function visibleBills() {
+  return BILLS.filter(b =>
+    (!query.no || b[0].includes(query.no)) &&
+    (!query.type || b[1] === query.type) &&
+    (!query.scene || b[2] === query.scene) &&
+    (!query.source || b[8].includes(query.source)) &&
+    (!query.status || b[11] === query.status) &&
+    (!query.supplier || b[9].includes(query.supplier))
+  );
+}
+function renderRows() {
+  const rows = visibleBills();
+  document.getElementById("rows").innerHTML = rows.map((b, i) => `<tr>
+    <td><input type="checkbox" data-id="${b[0]}" ${checked.has(b[0]) ? "checked" : ""} /></td>
+    <td>${i + 1}</td>${b.map(v => `<td>${v}</td>`).join("")}<td><button class="btn ghost">详情</button></td>
+  </tr>`).join("");
+  document.getElementById("scope-query").textContent = rows.length;
+  document.getElementById("scope-checked").textContent = checked.size;
+}
+function resetExport() {
+  selected = {};
+  GROUPS.forEach(g => { selected[g.id] = new Set(g.id === "main" ? g.fields.map(f => f.name) : []); });
+  openGroup = { main: true, sum: false, pay: false, refund: false, fee: false };
+  document.getElementById("field-q").value = "";
+  renderTree();
+}
+function detailPicked() {
+  return GROUPS.find(g => g.detail && selected[g.id].size > 0) || null;
+}
+function pickedCount() {
+  return GROUPS.reduce((n, g) => n + selected[g.id].size, 0);
+}
+function renderTree() {
+  const q = document.getElementById("field-q").value.trim();
   const picked = detailPicked();
-  if (group.detail && picked && picked.id !== id) {
+  document.getElementById("picked-count").textContent = `已选择 ${pickedCount()} 个字段`;
+  document.getElementById("tree").innerHTML = GROUPS.map(g => {
+    const fields = g.fields.filter(f => !q || f.name.includes(q) || (f.key || "").includes(q));
+    if (q && !fields.length && !g.name.includes(q)) return "";
+    const locked = g.detail && picked && picked.id !== g.id;
+    const allOn = g.fields.every(f => selected[g.id].has(f.name));
+    const some = selected[g.id].size > 0;
+    const opened = openGroup[g.id] || !!q;
+    return `<div class="group ${locked ? "locked" : ""}">
+      <div class="ghd">
+        <button class="twist" data-open="${g.id}" type="button">${opened ? "−" : "+"}</button>
+        <input type="checkbox" data-group="${g.id}" ${allOn ? "checked" : ""} ${some && !allOn ? "data-partial=1" : ""} ${g.id === "main" ? "" : ""} />
+        <span class="name">${g.name}</span>
+        ${g.id === "main" ? `<span class="req">应付账单号必须勾选</span>` : ""}
+      </div>
+      ${opened ? `<div class="kids">${fields.map(f => `<label class="kid ${f.required ? "must" : ""}">
+        <input type="checkbox" data-group="${g.id}" data-field="${f.name}" ${selected[g.id].has(f.name) ? "checked" : ""} ${f.required ? "disabled" : ""} />
+        <span>${f.name}${f.required ? "（必选）" : ""}</span>
+        ${f.key ? `<span class="key">${f.key}</span>` : ""}
+      </label>`).join("")}</div>` : ""}
+    </div>`;
+  }).join("");
+  document.querySelectorAll("input[data-partial]").forEach(el => { el.indeterminate = true; });
+}
+function guardDetail(groupId) {
+  const group = GROUPS.find(g => g.id === groupId);
+  const picked = detailPicked();
+  if (group.detail && picked && picked.id !== groupId) {
     toast("同一次导出只能选择一种明细");
-    return;
+    return false;
   }
-  active = id;
-  render();
-};
-document.getElementById("fields").onchange = (e) => {
+  return true;
+}
+
+renderFilters();
+renderRows();
+
+document.getElementById("btn-expand").onclick = () => { readFilters(); filtersOpen = !filtersOpen; renderFilters(); };
+document.getElementById("btn-query").onclick = () => { readFilters(); renderRows(); };
+document.getElementById("btn-reset").onclick = () => { query = {}; filtersOpen = false; renderFilters(); renderRows(); };
+document.getElementById("rows").onchange = e => {
   const box = e.target;
   if (!box.matches("input")) return;
-  const group = GROUPS.find(g => g.id === active);
-  const picked = detailPicked();
-  if (box.checked && group.detail && picked && picked.id !== group.id) {
-    box.checked = false;
-    toast("同一次导出只能选择一种明细");
-    return;
-  }
-  if (box.checked) selected[group.id].add(box.dataset.name);
-  else selected[group.id].delete(box.dataset.name);
-  render();
+  if (box.checked) checked.add(box.dataset.id); else checked.delete(box.dataset.id);
+  renderRows();
 };
-document.getElementById("btn-all").onclick = () => {
-  const group = GROUPS.find(g => g.id === active);
-  const picked = detailPicked();
-  if (group.detail && picked && picked.id !== group.id) {
-    toast("同一次导出只能选择一种明细");
-    return;
-  }
-  selected[group.id] = new Set(group.fields);
-  render();
+document.getElementById("check-all").onchange = e => {
+  visibleBills().forEach(b => { if (e.target.checked) checked.add(b[0]); else checked.delete(b[0]); });
+  renderRows();
 };
-document.getElementById("btn-none").onclick = () => {
-  selected[active] = new Set();
-  render();
+document.getElementById("btn-cols").onclick = () => toast("编辑表头沿用现有应付账单列表。");
+document.getElementById("btn-export").onclick = () => {
+  document.getElementById("mask").classList.add("show");
+  resetExport();
+  renderRows();
 };
-document.getElementById("btn-reset").onclick = reset;
-function openDrawer() { document.getElementById("mask").classList.add("show"); reset(); }
 function closeDrawer() { document.getElementById("mask").classList.remove("show"); }
-document.getElementById("btn-export").onclick = openDrawer;
 document.getElementById("btn-close").onclick = closeDrawer;
 document.getElementById("btn-cancel").onclick = closeDrawer;
-document.getElementById("btn-ok").onclick = () => {
+document.getElementById("btn-default").onclick = resetExport;
+document.getElementById("btn-task").onclick = () => toast("导出任务提交后，到任务中心查看。");
+document.getElementById("field-q").oninput = renderTree;
+document.getElementById("tree").onclick = e => {
+  const twist = e.target.closest("[data-open]");
+  if (twist) { openGroup[twist.dataset.open] = !openGroup[twist.dataset.open]; renderTree(); }
+};
+document.getElementById("tree").onchange = e => {
+  const box = e.target;
+  if (!box.matches("input")) return;
+  const groupId = box.dataset.group;
+  const group = GROUPS.find(g => g.id === groupId);
+  if (box.dataset.field) {
+    if (box.dataset.field === "应付账单号") { box.checked = true; toast("应付账单号必须勾选"); return; }
+    if (box.checked && !guardDetail(groupId)) { renderTree(); return; }
+    if (box.checked) selected[groupId].add(box.dataset.field); else selected[groupId].delete(box.dataset.field);
+  } else {
+    if (groupId === "main") {
+      if (box.checked) group.fields.forEach(f => selected.main.add(f.name));
+      else selected.main = new Set(["应付账单号"]);
+    } else if (box.checked) {
+      if (!guardDetail(groupId)) { renderTree(); return; }
+      selected[groupId] = new Set(group.fields.map(f => f.name));
+      openGroup[groupId] = true;
+    } else {
+      selected[groupId] = new Set();
+    }
+  }
+  renderTree();
+};
+document.getElementById("btn-all").onclick = () => {
+  GROUPS.find(g => g.id === "main").fields.forEach(f => selected.main.add(f.name));
   const picked = detailPicked();
-  const mainCount = selected.main.size;
-  if (!mainCount && !picked) { toast("请至少勾选一个字段"); return; }
+  if (picked) picked.fields.forEach(f => selected[picked.id].add(f.name));
+  renderTree();
+};
+document.getElementById("btn-none").onclick = () => {
+  selected.main = new Set(["应付账单号"]);
+  GROUPS.filter(g => g.detail).forEach(g => { selected[g.id] = new Set(); });
+  renderTree();
+};
+document.getElementById("btn-ok").onclick = () => {
+  if (!selected.main.has("应付账单号")) { toast("应付账单号必须勾选"); return; }
+  const picked = detailPicked();
+  const scope = document.querySelector("input[name=scope]:checked").value;
+  if (scope === "checked" && checked.size === 0) { toast("请先勾选要导出的账单"); return; }
   closeDrawer();
   const box = document.getElementById("result");
-  const text = document.getElementById("result-text");
   if (!picked) {
-    text.textContent = `按主表导出，一行一张账单。本次勾选主表 ${mainCount} 个字段。`;
+    box.textContent = `已提交导出。按主表导出，一行一张账单。应付账单号已勾选，主表共 ${selected.main.size} 个字段。`;
   } else {
-    const sample = picked.id === "fee" ? "物流应付 AP202612210001 的费用明细有 9 行，导出 9 行，主表字段每行相同。" : `按「${picked.name}」展开。同一账单有几条该明细，就出几行，主表字段每行相同。`;
-    text.textContent = `按明细导出：${picked.name}，勾选 ${selected[picked.id].size} 个明细字段` + (mainCount ? `，并带出主表 ${mainCount} 个字段。` : "。") + sample;
+    const sample = picked.id === "fee" ? "物流应付按物流账单费用明细展开，示例账单 9 行，主表字段每行相同。" : `按「${picked.name}」展开，同一账单的主表字段每行相同。`;
+    box.textContent = `已提交导出。主表 ${selected.main.size} 个字段 + ${picked.name} ${selected[picked.id].size} 个字段。${sample}`;
   }
   box.classList.add("show");
 };
-reset();
 </script>
 </body>
 </html>
