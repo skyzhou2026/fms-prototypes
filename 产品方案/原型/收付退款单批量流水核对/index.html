@@ -9,8 +9,6 @@
     --blue: #1677ff;
     --blue-bg: #e6f4ff;
     --green: #52c41a;
-    --orange: #fa8c16;
-    --red: #ff4d4f;
     --text: #1f1f1f;
     --muted: #8c8c8c;
     --line: #f0f0f0;
@@ -20,7 +18,7 @@
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: var(--text); background: var(--bg); font-size: 13px; }
-  button, input, select, textarea { font: inherit; color: inherit; }
+  button, input, select { font: inherit; color: inherit; }
   button { cursor: pointer; }
   .app { display: flex; flex-direction: column; height: 100%; min-width: 1280px; }
   .top { height: 48px; background: #fff; border-bottom: 1px solid #e8e8e8; display: flex; align-items: center; padding: 0 16px; gap: 16px; }
@@ -71,17 +69,11 @@
   .pager { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 12px 16px; color: #595959; }
   .mask { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: none; align-items: center; justify-content: center; z-index: 20; }
   .mask.show { display: flex; }
-  .dialog { width: 860px; max-height: 86vh; background: #fff; border-radius: 8px; display: flex; flex-direction: column; }
+  .dialog { width: 520px; background: #fff; border-radius: 8px; display: flex; flex-direction: column; }
   .dialog header { height: 52px; padding: 0 16px; display: flex; align-items: center; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 600; }
   .dialog header .x { margin-left: auto; border: 0; background: none; font-size: 18px; color: var(--muted); }
-  .dialog .body { padding: 14px 16px; overflow: auto; }
+  .dialog .body { padding: 18px 16px; line-height: 1.8; }
   .dialog footer { border-top: 1px solid var(--line); padding: 12px 16px; display: flex; justify-content: flex-end; gap: 8px; }
-  .sum { display: flex; gap: 16px; margin-bottom: 12px; }
-  .sum span { background: #fafafa; border-radius: 4px; padding: 6px 10px; }
-  .reason { margin-top: 12px; }
-  .reason label { display: block; margin-bottom: 6px; }
-  .reason textarea { width: 100%; min-height: 72px; border: 1px solid var(--border); border-radius: 6px; padding: 8px; resize: vertical; }
-  .req { color: var(--red); }
   .toast { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); background: rgba(0,0,0,.78); color: #fff; padding: 8px 14px; border-radius: 6px; display: none; z-index: 40; }
   .toast.show { display: block; }
   .log { margin-top: 12px; background: #fff; border-radius: 4px; padding: 12px 16px; display: none; }
@@ -113,7 +105,7 @@
     <section class="main">
       <div class="ctabs"><button class="on">收付退款单</button><button>付款申请单</button></div>
       <div class="content">
-        <div class="hint">原型说明：勾选待核对或核对失败、且未结账的单据，点「批量流水核对」，填写原因后更新为核对成功。已核对成功、已结账的单据会跳过。可先勾选第 2、3、4、6 行试一次。</div>
+        <div class="hint">原型说明：先查询筛选，再点「批量流水核对」。确认窗口只说明当前筛选数量，以及待核对、核对失败将更新为已核对。确认后会继续触发核销、可推金蝶、先进先出等后续。可先把业务场景选成「采购」再查询试一次。</div>
         <div class="card">
           <div class="filters">
             <div class="f"><label>业务场景</label><select id="f-scene"><option value="">请选择</option><option>采购</option><option>物流</option><option>广告</option><option>运费险</option><option>关联交易-物流</option></select></div>
@@ -121,7 +113,7 @@
             <div class="f"><label>来源单据号</label><input id="f-src" placeholder="请输入来源单据号" /></div>
             <div class="f"><label>合思付款单号</label><input id="f-hs" placeholder="请输入合思付款单号" /></div>
             <div class="f"><label>单据类型</label><select id="f-type"><option value="">请选择</option><option>付款单</option><option>退款单</option><option>预付款单</option><option>收款单</option></select></div>
-            <div class="f"><label>流水核对状态</label><select id="f-flow"><option value="">请选择</option><option>待核对</option><option>核对失败</option><option>核对成功</option></select></div>
+            <div class="f"><label>流水核对状态</label><select id="f-flow"><option value="">请选择</option><option>待核对</option><option>核对失败</option><option>已核对</option></select></div>
             <div class="f"><label>收付退款单号</label><input id="f-no" placeholder="请输入收付退款单号" /></div>
             <div class="f"><label>关联账单号</label><input id="f-bill" placeholder="请输入关联账单号" /></div>
           </div>
@@ -138,7 +130,6 @@
             <table>
               <thead>
                 <tr>
-                  <th><input type="checkbox" id="check-all" /></th>
                   <th>序号</th>
                   <th>收付退款单号</th>
                   <th>单据类型</th>
@@ -167,28 +158,10 @@
 <div class="mask" id="mask">
   <div class="dialog">
     <header>批量流水核对<button class="x" id="btn-close">×</button></header>
-    <div class="body">
-      <div class="sum">
-        <span>已勾选 <b id="n-all">0</b> 张</span>
-        <span>可处理 <b id="n-ok">0</b> 张</span>
-        <span>跳过 <b id="n-skip">0</b> 张</span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>收付退款单号</th><th>单据类型</th><th>业务场景</th><th>当前流水核对状态</th><th>结账状态</th><th>处理结果</th></tr>
-          </thead>
-          <tbody id="preview"></tbody>
-        </table>
-      </div>
-      <div class="reason">
-        <label><span class="req">*</span> 兜底原因</label>
-        <textarea id="reason" maxlength="200" placeholder="例如：银行流水已到账，自动勾稽键缺失，财务已线下核对金额一致"></textarea>
-      </div>
-    </div>
+    <div class="body" id="confirm-text"></div>
     <footer>
       <button class="btn" id="btn-cancel">取消</button>
-      <button class="btn primary" id="btn-ok">确认更新为核对成功</button>
+      <button class="btn primary" id="btn-ok">确认更新为已核对</button>
     </footer>
   </div>
 </div>
@@ -196,18 +169,17 @@
 
 <script>
 const DATA = [
-  { no: "RF2026122000000001", type: "付款单", scene: "采购", plat: "万里汇", amt: "12,800.00", flow: "核对成功", clear: "核销成功", period: "2026-12", close: "未结账", bill: "AP20261218001", src: "FK-A2612202139", hs: "HS20261218001" },
+  { no: "RF2026122000000001", type: "付款单", scene: "采购", plat: "万里汇", amt: "12,800.00", flow: "已核对", clear: "核销成功", period: "2026-12", close: "未结账", bill: "AP20261218001", src: "FK-A2612202139", hs: "HS20261218001" },
   { no: "RF2026122100000008", type: "预付款单", scene: "采购", plat: "银行账户", amt: "50,000.00", flow: "待核对", clear: "待核销", period: "2026-12", close: "未结账", bill: "-", src: "PO-20261221008", hs: "HS20261221008" },
   { no: "RF2026122100000012", type: "退款单", scene: "采购", plat: "银行账户", amt: "-1,000.00", flow: "核对失败", clear: "待核销", period: "2026-12", close: "未结账", bill: "AP20261219012", src: "TH-20261219012", hs: "HS20261219012" },
   { no: "RF2026122200000003", type: "预付款单", scene: "物流", plat: "银行账户", amt: "8,600.00", flow: "待核对", clear: "待核销", period: "2026-12", close: "未结账", bill: "-", src: "-", hs: "HS20261222003" },
-  { no: "RF2026121800000006", type: "付款单", scene: "广告", plat: "支付宝", amt: "3,200.00", flow: "核对成功", clear: "核销成功", period: "2026-12", close: "已结账", bill: "AP20261215006", src: "AD-20261215006", hs: "HS20261215006" },
+  { no: "RF2026121800000006", type: "付款单", scene: "广告", plat: "支付宝", amt: "3,200.00", flow: "已核对", clear: "核销成功", period: "2026-12", close: "已结账", bill: "AP20261215006", src: "AD-20261215006", hs: "HS20261215006" },
   { no: "RF2026122200000015", type: "付款单", scene: "关联交易-物流", plat: "银行账户", amt: "3,535.00", flow: "待核对", clear: "待核销", period: "2026-12", close: "未结账", bill: "AP20261220015", src: "-", hs: "HS20261220015" },
   { no: "RF2026122200000016", type: "收款单", scene: "关联交易-物流", plat: "银行账户", amt: "3,535.00", flow: "待核对", clear: "待核销", period: "2026-12", close: "未结账", bill: "AP20261220015", src: "-", hs: "HS20261220015" },
   { no: "RF2026121500000004", type: "退款单", scene: "采购", plat: "万里汇", amt: "-860.00", flow: "待核对", clear: "待核销", period: "2026-11", close: "已结账", bill: "AP20261128004", src: "TH-20261128004", hs: "-" }
 ];
 
 let view = DATA.slice();
-let selected = new Set();
 const $ = (id) => document.getElementById(id);
 
 function toast(msg) {
@@ -218,7 +190,7 @@ function toast(msg) {
 }
 
 function flowTag(v) {
-  const cls = v === "核对成功" ? "ok" : v === "核对失败" ? "fail" : "wait";
+  const cls = v === "已核对" ? "ok" : v === "核对失败" ? "fail" : "wait";
   return `<span class="tag ${cls}">${v}</span>`;
 }
 
@@ -226,37 +198,31 @@ function canHandle(row) {
   return (row.flow === "待核对" || row.flow === "核对失败") && row.close === "未结账";
 }
 
-function skipReason(row) {
-  if (row.flow === "核对成功") return "已核对成功，跳过";
-  if (row.close === "已结账") return "已结账，跳过";
-  return "";
-}
-
 function afterSuccess(row) {
   if (row.scene === "物流" && row.type === "预付款单") {
-    row.clear = "待核销";
-    return "已进入物流预付款先进先出队列";
+    return "进入物流预付款先进先出队列，允许按现有规则推金蝶";
   }
   if (row.scene.indexOf("关联交易") === 0) {
     const pair = DATA.find((x) => x.hs === row.hs && x.no !== row.no);
-    if (pair && pair.flow === "核对成功" && row.bill !== "-") {
+    if (pair && pair.flow === "已核对" && row.bill !== "-") {
       row.clear = "核销成功";
       pair.clear = "核销成功";
-      return "对应付款单和收款单都已核对成功，账单已核销";
+      return "对应付款单和收款单都已核对，账单已核销，允许分别推金蝶";
     }
-    return "本张已核对成功。对应另一张仍未核对成功，账单暂不核销";
+    return "本张已核对。对应另一张仍未核对，账单暂不核销";
   }
   if (row.bill !== "-" && (row.type === "付款单" || row.type === "退款单")) {
     row.clear = "核销成功";
-    return row.type === "退款单" && row.scene === "采购" ? "已核销账单。场景 5 同类单据会同步退货单已收款" : "已按现有规则核销账单";
+    return row.type === "退款单" && row.scene === "采购"
+      ? "已核销账单，允许推金蝶。线上仅退款同类单据会同步退货单已收款"
+      : "已按现有规则核销账单，允许推金蝶";
   }
-  return "已允许按现有规则推金蝶，预付款可被后续账单扣减";
+  return "允许按现有规则推金蝶，预付款可被后续账单扣减";
 }
 
 function render() {
   $("rows").innerHTML = view.map((row, i) => `
     <tr>
-      <td><input type="checkbox" data-no="${row.no}" ${selected.has(row.no) ? "checked" : ""} /></td>
       <td>${i + 1}</td>
       <td>${row.no}</td>
       <td>${row.type}</td>
@@ -271,13 +237,6 @@ function render() {
       <td><button class="link">金蝶单据详情</button>${row.type === "预付款单" ? '<button class="link">扣减明细</button>' : ""}</td>
     </tr>`).join("");
   $("count").textContent = "共 " + view.length + " 条";
-  $("check-all").checked = view.length > 0 && view.every((r) => selected.has(r.no));
-  document.querySelectorAll("#rows input[type=checkbox]").forEach((el) => {
-    el.onchange = () => {
-      if (el.checked) selected.add(el.dataset.no); else selected.delete(el.dataset.no);
-      $("check-all").checked = view.length > 0 && view.every((r) => selected.has(r.no));
-    };
-  });
 }
 
 function query() {
@@ -293,52 +252,31 @@ function query() {
     (!no || r.no.indexOf(no) >= 0) &&
     (!bill || r.bill.indexOf(bill) >= 0)
   );
-  selected.clear();
   render();
 }
 
 function openBatch() {
-  if (!selected.size) { toast("请先勾选收付退款单"); return; }
-  const rows = DATA.filter((r) => selected.has(r.no));
-  const ok = rows.filter(canHandle);
-  $("n-all").textContent = rows.length;
-  $("n-ok").textContent = ok.length;
-  $("n-skip").textContent = rows.length - ok.length;
-  $("preview").innerHTML = rows.map((r) => `
-    <tr>
-      <td>${r.no}</td><td>${r.type}</td><td>${r.scene}</td>
-      <td>${flowTag(r.flow)}</td><td>${r.close}</td>
-      <td>${canHandle(r) ? "可更新为核对成功" : skipReason(r)}</td>
-    </tr>`).join("");
-  $("reason").value = "";
+  if (!view.length) { toast("当前筛选条件下没有收付退款单"); return; }
+  const ok = view.filter(canHandle);
+  $("confirm-text").innerHTML = "当前筛选条件下共有 <b>" + view.length + "</b> 张收付退款单。<br>确认后，将把其中流水核对状态为待核对、核对失败的收付退款单，更新为已核对。已核对的单据保持不变。已结账的单据不更新。";
   $("btn-ok").disabled = ok.length === 0;
   $("mask").classList.add("show");
 }
 
 function confirmBatch() {
-  const reason = $("reason").value.trim();
-  const rows = DATA.filter((r) => selected.has(r.no));
+  const rows = view.slice();
   const ok = rows.filter(canHandle);
-  if (!ok.length) { toast("没有可处理的单据"); return; }
-  if (!reason) { toast("请填写兜底原因"); return; }
+  if (!ok.length) { toast("当前筛选条件下没有待核对或核对失败的单据"); return; }
   const notes = [];
   ok.forEach((r) => {
-    r.flow = "核对成功";
+    r.flow = "已核对";
     notes.push(r.no + "：" + afterSuccess(r));
   });
   $("mask").classList.remove("show");
-  selected.clear();
-  queryKeep();
-  $("log").classList.add("show");
-  $("log").innerHTML = `<h3>本次操作记录</h3><div>操作人：周强　原因：${reason}</div><div>成功 ${ok.length} 张，跳过 ${rows.length - ok.length} 张</div><div>${notes.join("<br>")}</div>`;
-  toast("已更新 " + ok.length + " 张为核对成功");
-}
-
-function queryKeep() {
-  const keep = view.map((r) => r.no);
   query();
-  view = DATA.filter((r) => keep.includes(r.no));
-  render();
+  $("log").classList.add("show");
+  $("log").innerHTML = `<h3>本次操作记录</h3><div>操作人：周强　操作内容：按当前筛选条件批量流水核对，更新 ${ok.length} 张</div><div>备注：${ok.map((r) => r.no).join("、")}</div><div style="margin-top:8px"><b>继续触发的后续</b><br>${notes.join("<br>")}</div>`;
+  toast("已更新 " + ok.length + " 张为已核对");
 }
 
 $("btn-query").onclick = query;
@@ -346,17 +284,12 @@ $("btn-reset").onclick = () => {
   ["f-scene","f-plat","f-type","f-flow"].forEach((id) => $(id).value = "");
   ["f-src","f-hs","f-no","f-bill"].forEach((id) => $(id).value = "");
   view = DATA.slice();
-  selected.clear();
   render();
 };
 $("btn-export").onclick = () => toast("已按当前查询结果导出");
 $("btn-batch").onclick = openBatch;
 $("btn-close").onclick = $("btn-cancel").onclick = () => $("mask").classList.remove("show");
 $("btn-ok").onclick = confirmBatch;
-$("check-all").onchange = () => {
-  view.forEach((r) => $("check-all").checked ? selected.add(r.no) : selected.delete(r.no));
-  render();
-};
 render();
 </script>
 </body>
