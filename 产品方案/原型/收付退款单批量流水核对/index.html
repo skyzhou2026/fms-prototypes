@@ -60,6 +60,8 @@
   table { width: max-content; min-width: 100%; border-collapse: collapse; }
   th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
   th { background: #fafafa; color: #595959; font-weight: 500; }
+  th.chk, td.chk { width: 42px; text-align: center; padding-left: 12px; padding-right: 8px; }
+  input[type="checkbox"] { width: 14px; height: 14px; cursor: pointer; }
   .tag { display: inline-block; padding: 0 8px; height: 22px; line-height: 22px; border-radius: 4px; font-size: 12px; }
   .tag.ok { background: #f6ffed; color: #389e0d; }
   .tag.wait { background: #fff7e6; color: #d46b08; }
@@ -125,6 +127,7 @@
             <table>
               <thead>
                 <tr>
+                  <th class="chk"><input type="checkbox" id="check-all" title="全选当前列表" /></th>
                   <th>序号</th>
                   <th>收付退款单号</th>
                   <th>单据类型</th>
@@ -174,6 +177,7 @@ const DATA = [
 ];
 
 let view = DATA.slice();
+const selected = new Set();
 const OP_LOGS = [];
 const $ = (id) => document.getElementById(id);
 
@@ -215,9 +219,20 @@ function afterSuccess(row) {
   return "允许按现有规则推金蝶，预付款可被后续账单扣减";
 }
 
+function selectedRows() {
+  return view.filter((row) => selected.has(row.no));
+}
+
+function syncCheckAll() {
+  const all = $("check-all");
+  all.checked = view.length > 0 && view.every((row) => selected.has(row.no));
+  all.indeterminate = view.some((row) => selected.has(row.no)) && !all.checked;
+}
+
 function render() {
   $("rows").innerHTML = view.map((row, i) => `
     <tr>
+      <td class="chk"><input type="checkbox" data-no="${row.no}" ${selected.has(row.no) ? "checked" : ""} /></td>
       <td>${i + 1}</td>
       <td>${row.no}</td>
       <td>${row.type}</td>
@@ -231,7 +246,16 @@ function render() {
       <td>${row.bill}</td>
       <td><button class="link">金蝶单据详情</button>${row.type === "预付款单" ? '<button class="link">扣减明细</button>' : ""}</td>
     </tr>`).join("");
-  $("count").textContent = "共 " + view.length + " 条";
+  $("count").textContent = "共 " + view.length + " 条" + (selected.size ? "，已选 " + selectedRows().length + " 条" : "");
+  Array.from(document.querySelectorAll("#rows input[type=checkbox]")).forEach((box) => {
+    box.onchange = () => {
+      if (box.checked) selected.add(box.dataset.no);
+      else selected.delete(box.dataset.no);
+      syncCheckAll();
+      $("count").textContent = "共 " + view.length + " 条" + (selected.size ? "，已选 " + selectedRows().length + " 条" : "");
+    };
+  });
+  syncCheckAll();
 }
 
 function query() {
@@ -247,32 +271,35 @@ function query() {
     (!no || r.no.indexOf(no) >= 0) &&
     (!bill || r.bill.indexOf(bill) >= 0)
   );
+  selected.clear();
   render();
 }
 
 function openBatch() {
-  if (!view.length) { toast("当前筛选条件下没有收付退款单"); return; }
-  const ok = view.filter(canHandle);
-  $("confirm-text").innerHTML = "当前筛选条件下共有 <b>" + view.length + "</b> 张收付退款单。<br>确认后，将把其中流水核对状态为待核对、核对失败的收付退款单，更新为已核对。已核对的单据保持不变。已结账的单据不更新。";
+  const rows = selectedRows();
+  if (!rows.length) { toast("请先勾选收付退款单"); return; }
+  const ok = rows.filter(canHandle);
+  $("confirm-text").innerHTML = "当前已勾选 <b>" + rows.length + "</b> 张收付退款单。<br>确认后，将把其中流水核对状态为待核对、核对失败的收付退款单，更新为已核对。已核对的单据保持不变。已结账的单据不更新。";
   $("btn-ok").disabled = ok.length === 0;
   $("mask").classList.add("show");
 }
 
 function confirmBatch() {
-  const rows = view.slice();
+  const rows = selectedRows();
   const ok = rows.filter(canHandle);
-  if (!ok.length) { toast("当前筛选条件下没有待核对或核对失败的单据"); return; }
+  if (!ok.length) { toast("勾选的单据中没有待核对或核对失败的未结账单据"); return; }
   const notes = [];
   ok.forEach((r) => {
     r.flow = "已核对";
     notes.push(r.no + "：" + afterSuccess(r));
   });
   $("mask").classList.remove("show");
+  selected.clear();
   query();
   OP_LOGS.push({
     operator: "周强",
     time: new Date().toISOString(),
-    content: "按当前筛选条件批量流水核对，更新 " + ok.length + " 张",
+    content: "按勾选单据批量流水核对，更新 " + ok.length + " 张",
     remark: ok.map((r) => r.no).join("、"),
     follow: notes
   });
@@ -284,6 +311,12 @@ $("btn-reset").onclick = () => {
   ["f-scene","f-plat","f-type","f-flow"].forEach((id) => $(id).value = "");
   ["f-src","f-hs","f-no","f-bill"].forEach((id) => $(id).value = "");
   view = DATA.slice();
+  selected.clear();
+  render();
+};
+$("check-all").onchange = () => {
+  if ($("check-all").checked) view.forEach((row) => selected.add(row.no));
+  else view.forEach((row) => selected.delete(row.no));
   render();
 };
 $("btn-export").onclick = () => toast("已按当前查询结果导出");
