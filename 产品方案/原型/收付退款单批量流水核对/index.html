@@ -43,7 +43,6 @@
   .ctabs button { border: 0; background: transparent; color: #595959; padding: 0 14px; }
   .ctabs button.on { color: var(--blue); box-shadow: inset 0 -2px 0 var(--blue); }
   .content { flex: 1; overflow: auto; padding: 12px; }
-  .hint { margin-bottom: 12px; background: #fffbe6; border: 1px solid #ffe58f; border-radius: 4px; padding: 10px 12px; color: #614700; line-height: 1.6; }
   .card { background: #fff; border-radius: 4px; }
   .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 16px; padding: 16px 16px 4px; }
   .f { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -76,9 +75,6 @@
   .dialog footer { border-top: 1px solid var(--line); padding: 12px 16px; display: flex; justify-content: flex-end; gap: 8px; }
   .toast { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); background: rgba(0,0,0,.78); color: #fff; padding: 8px 14px; border-radius: 6px; display: none; z-index: 40; }
   .toast.show { display: block; }
-  .log { margin-top: 12px; background: #fff; border-radius: 4px; padding: 12px 16px; display: none; }
-  .log.show { display: block; }
-  .log h3 { margin: 0 0 8px; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -105,7 +101,6 @@
     <section class="main">
       <div class="ctabs"><button class="on">收付退款单</button><button>付款申请单</button></div>
       <div class="content">
-        <div class="hint">原型说明：先查询筛选，再点「批量流水核对」。确认窗口只说明当前筛选数量，以及待核对、核对失败将更新为已核对。确认后会继续触发核销、可推金蝶、先进先出等后续。可先把业务场景选成「采购」再查询试一次。</div>
         <div class="card">
           <div class="filters">
             <div class="f"><label>业务场景</label><select id="f-scene"><option value="">请选择</option><option>采购</option><option>物流</option><option>广告</option><option>运费险</option><option>关联交易-物流</option></select></div>
@@ -149,7 +144,6 @@
           </div>
           <div class="pager"><span id="count">共 0 条</span></div>
         </div>
-        <div class="log" id="log"></div>
       </div>
     </section>
   </div>
@@ -180,6 +174,7 @@ const DATA = [
 ];
 
 let view = DATA.slice();
+const OP_LOGS = [];
 const $ = (id) => document.getElementById(id);
 
 function toast(msg) {
@@ -274,8 +269,13 @@ function confirmBatch() {
   });
   $("mask").classList.remove("show");
   query();
-  $("log").classList.add("show");
-  $("log").innerHTML = `<h3>本次操作记录</h3><div>操作人：周强　操作内容：按当前筛选条件批量流水核对，更新 ${ok.length} 张</div><div>备注：${ok.map((r) => r.no).join("、")}</div><div style="margin-top:8px"><b>继续触发的后续</b><br>${notes.join("<br>")}</div>`;
+  OP_LOGS.push({
+    operator: "周强",
+    time: new Date().toISOString(),
+    content: "按当前筛选条件批量流水核对，更新 " + ok.length + " 张",
+    remark: ok.map((r) => r.no).join("、"),
+    follow: notes
+  });
   toast("已更新 " + ok.length + " 张为已核对");
 }
 
