@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>广告账单流程图</title>
+<style>
+  :root { --line:#d9d9d9; --text:#1f1f1f; --muted:#595959; --rev:#fff1f0; --revb:#ffa39e; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft YaHei", sans-serif; background: #eef2f6; color: var(--text); }
+  .page { width: 1560px; margin: 20px auto; background: #fff; padding: 22px 24px 28px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+  h1 { margin: 0 0 6px; font-size: 22px; }
+  p.sub, .note { margin: 0 0 14px; color: var(--muted); line-height: 1.6; font-size: 13px; }
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; font-size: 12px; }
+  .legend span { padding: 3px 8px; border: 1px solid var(--line); border-radius: 4px; }
+  .idx a { display: inline-block; margin: 0 10px 8px 0; }
+  .seqviz { position: relative; border: 1px solid #f0f0f0; padding: 8px 8px 16px; }
+  .actors, .step { display: grid; }
+  .actors div { text-align: center; font-weight: 700; font-size: 13px; padding: 8px 4px; background: #f5f7fa; border: 1px solid #e8e8e8; }
+  .step { min-height: 42px; position: relative; }
+  .step .life { border-left: 1px dashed #d9d9d9; min-height: 42px; }
+  .step .bar { position: absolute; top: 22px; height: 0; border-top: 2px solid #1677ff; }
+  .step.rev .bar { border-top-color: #cf1322; }
+  .step.alt .bar { border-top-color: #d48806; }
+  .step .bar:after { content: ""; position: absolute; top: -5px; border: 5px solid transparent; }
+  .step .bar.right:after { right: -2px; border-left-color: inherit; border-left: 8px solid #1677ff; }
+  .step.rev .bar.right:after { border-left-color: #cf1322; }
+  .step.alt .bar.right:after { border-left-color: #d48806; }
+  .step .bar.left:after { left: -2px; border-right: 8px solid #1677ff; }
+  .step.rev .bar.left:after { border-right-color: #cf1322; }
+  .step.alt .bar.left:after { border-right-color: #d48806; }
+  .step .label { position: absolute; top: 2px; font-size: 12px; line-height: 1.3; text-align: center; background: #fff; padding: 0 4px; }
+  .step.rev { background: #fff7f6; }
+  .step.alt { background: #fffbe6; }
+  .step.self .label { text-align: left; }
+  .swim { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .swim th, .swim td { border: 1px solid #bfbfbf; vertical-align: top; min-height: 54px; padding: 6px; }
+  .swim th { text-align: center; font-size: 13px; }
+  .swim .h-dw { background: #bae0ff; } .swim .h-ops { background: #ffe7ba; } .swim .h-fms { background: #d9f7be; }
+  .swim .h-hs { background: #ffccc7; } .swim .h-fl { background: #efdbff; } .swim .h-kd { background: #b5f5ec; }
+  .swim td.c-dw { background: #f0f7ff; } .swim td.c-ops { background: #fffaf0; } .swim td.c-fms { background: #f8fff3; }
+  .swim td.c-hs { background: #fff7f6; } .swim td.c-fl { background: #fcf6ff; } .swim td.c-kd { background: #f3fffc; }
+  .box, .dia, .end { margin: 0 auto; padding: 7px 8px; font-size: 12px; line-height: 1.4; text-align: center; }
+  .box { border: 1px solid #8c8c8c; background: #fff; border-radius: 4px; }
+  .box.start { border-radius: 16px; background: #e6f4ff; border-color: #69b1ff; }
+  .box.rev { background: var(--rev); border-color: var(--revb); }
+  .dia { border: 1px solid #d48806; background: #fffbe6; border-radius: 4px; font-weight: 700; }
+  .end { border-radius: 16px; border: 1px solid #8c8c8c; background: #fafafa; }
+  .down { text-align: center; color: #8c8c8c; font-size: 16px; line-height: 1; padding: 2px 0; }
+  .cross { font-size: 11px; color: #1677ff; text-align: center; margin-top: 4px; }
+  .cross.rev { color: #cf1322; }
+  .phase { background: #fafafa; font-weight: 700; text-align: center; }
+</style>
+</head>
+<body>
+<section class="page" id="index">
+  <h1>广告账单流程图</h1>
+  <p class="sub">四类单据的系统交互时序和泳道流程。红线、红底为逆向。图和正文不一致时，以产品需求正文为准。</p>
+  <div class="idx">
+    <a href="#seq-est">暂估时序</a>
+    <a href="#seq-act">应付时序</a>
+    <a href="#seq-rel-est">关联交易暂估时序</a>
+    <a href="#seq-rel-act">关联交易应付时序</a>
+    <a href="#seq-reb">返点到账时序</a>
+    <a href="#swim-est">暂估泳道</a>
+    <a href="#swim-act">应付泳道</a>
+    <a href="#swim-rel-est">关联交易暂估泳道</a>
+    <a href="#swim-rel-act">关联交易应付泳道</a>
+  </div>
+</section>
+
+<section class="page" id="seq-est">
+  <h1>广告费暂估：系统交互时序</h1>
+  <p class="sub">正向：拉花费、下推、校验、生成暂估、派生关联交易、结账推金蝶。逆向：校验失败重推、未红冲撤回、实际账单到达后红冲、实际账单作废后恢复暂估。</p>
+  <div class="seqviz" id="viz-est"></div>
+</section>
+
+<section class="page" id="seq-act">
+  <h1>广告费应付：系统交互时序</h1>
+  <p class="sub">正向：导入核对、请款、生成应付、红冲暂估、提交合思、付款、流水核对、核销、推金蝶。逆向：创建失败重试、合思驳回、未付款撤回、已付款禁止作废。</p>
+  <div class="seqviz" id="viz-act"></div>
+</section>
+
+<section class="page" id="seq-rel-est">
+  <h1>关联交易-广告费暂估：系统交互时序</h1>
+  <p class="sub">只由 FMS 按广告费暂估派生。不接收数仓指令，不提交合思，不核销。</p>
+  <div class="seqviz" id="viz-rel-est"></div>
+</section>
+
+<section class="page" id="seq-rel-act">
+  <h1>关联交易-广告费应付：系统交互时序</h1>
+  <p class="sub">不提交合思创建接口。财务线下付款后，FMS 生成付款单和收款单，两张都核对成功后核销。</p>
+  <div class="seqviz" id="viz-rel-act"></div>
+</section>
+
+<section class="page" id="seq-reb">
+  <h1>返点到账：系统交互时序</h1>
+  <p class="sub">返点到账单独成账，不并进当月请款。到账返点才抵扣未核销广告费应付。</p>
+  <div class="seqviz" id="viz-reb"></div>
+</section>
+
+<section class="page" id="swim-est">
+  <h1>广告费暂估：泳道流程</h1>
+  <p class="sub">泳道：数仓、运营、FMS、合思、资金流水、金蝶。白底正向，红底逆向。黄底为判断。</p>
+  <div class="legend"><span style="background:#e6f4ff">开始</span><span>处理</span><span style="background:#fffbe6">判断</span><span style="background:#fff1f0">逆向</span></div>
+  <table class="swim">
+    <tr><th class="h-dw">数仓</th><th class="h-ops">运营</th><th class="h-fms">FMS</th><th class="h-hs">合思</th><th class="h-fl">资金流水</th><th class="h-kd">金蝶</th></tr>
+    <tr><td class="phase" colspan="6">正向</td></tr>
+    <tr>
+      <td class="c-dw"><div class="box start">定时拉取平台账户日花费</div><div class="down">↓</div><div class="box">匹配归属，计算预估返点</div></td>
+      <td class="c-ops"></td><td class="c-fms"></td><td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"><div class="cross">← 下推指令</div></td>
+      <td class="c-ops"><div class="box">选择所属月份，下推应付</div></td>
+      <td class="c-fms"></td><td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"><div class="box">按拆单键汇总</div><div class="down">↓</div><div class="box">生成快照和来源账单号</div><div class="down">↓</div><div class="box">调用 DW-AD-01</div><div class="cross">推送 →</div></td>
+      <td class="c-ops"></td>
+      <td class="c-fms"><div class="box">接收暂估报文</div><div class="down">↓</div><div class="dia">判断：主数据与金额校验通过？</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"><div class="box rev">展示失败原因</div><div class="cross rev">← 驳回</div></td>
+      <td class="c-ops"><div class="box rev">修正主数据或拆单后重推</div></td>
+      <td class="c-fms"><div class="box rev">否：整单驳回，不生成账单</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"><div class="box">回写已下推、FMS 账单号</div><div class="cross">← 回写</div></td>
+      <td class="c-ops"></td>
+      <td class="c-fms"><div class="box">是：生成广告费暂估，无需付款</div><div class="down">↓</div><div class="box">计提返点写入台账，不抵扣付款</div><div class="down">↓</div><div class="dia">判断：发生组织 = 付款组织？</div></td>
+      <td class="c-hs"><div class="box">不提交合思</div></td>
+      <td class="c-fl"><div class="box">不核对流水</div></td>
+      <td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"></td><td class="c-ops"></td>
+      <td class="c-fms"><div class="box">否：按发生组织派生关联交易-广告费暂估</div><div class="down">↓</div><div class="box">业务日期 = 账单结束日期</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td>
+      <td class="c-kd"><div class="box">结账后推费用应付单</div><div class="end">正向结束</div></td>
+    </tr>
+    <tr><td class="phase" colspan="6">逆向</td></tr>
+    <tr>
+      <td class="c-dw"><div class="box rev">发起 DW-AD-04 撤回</div><div class="cross rev">撤回 →</div></td>
+      <td class="c-ops"><div class="box rev">未红冲且未结账时撤回</div></td>
+      <td class="c-fms"><div class="dia">判断：已结账或已红冲？</div><div class="down">↓</div><div class="box rev">否：作废暂估和派生暂估，回冲台账</div><div class="box rev">是：拒绝撤回</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"></td><td class="c-ops"></td>
+      <td class="c-fms"><div class="box rev">实际账单成功：红冲暂估，红冲单不推金蝶</div><div class="down">↓</div><div class="box rev">实际账单作废：作废红冲单，暂估恢复未红冲</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td>
+      <td class="c-kd"><div class="box rev">已推暂估的冲销由财务在金蝶处理</div></td>
+    </tr>
+  </table>
+  <p class="note">已结账后禁止撤回。要改数，先反结账，且金蝶未推送成功。</p>
+</section>
+
+<section class="page" id="swim-act">
+  <h1>广告费应付：泳道流程</h1>
+  <p class="sub">请款后由 FMS 红冲暂估并提交合思。付款完成后核对流水再核销。</p>
+  <table class="swim">
+    <tr><th class="h-dw">数仓</th><th class="h-ops">运营</th><th class="h-fms">FMS</th><th class="h-hs">合思</th><th class="h-fl">资金流水</th><th class="h-kd">金蝶</th></tr>
+    <tr><td class="phase" colspan="6">正向</td></tr>
+    <tr>
+      <td class="c-dw"><div class="box start">保存导入的实际账单</div><div class="cross">← 导入核对</div></td>
+      <td class="c-ops"><div class="box">导入实际账单，核对账户花费、预估花费、差异</div><div class="down">↓</div><div class="box">发起请款</div></td>
+      <td class="c-fms"></td><td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"><div class="box">拆单、快照、调用 DW-AD-02</div><div class="cross">推送 →</div></td>
+      <td class="c-ops"></td>
+      <td class="c-fms"><div class="box">校验主数据、收款账户、提交人</div><div class="down">↓</div><div class="dia">判断：校验通过？</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"><div class="box rev">展示失败原因，不改暂估</div></td>
+      <td class="c-ops"><div class="box rev">修正后重新请款</div></td>
+      <td class="c-fms"><div class="box rev">否：驳回，不生成应付，不红冲暂估</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"><div class="box">回写已生成</div></td>
+      <td class="c-ops"></td>
+      <td class="c-fms"><div class="box">是：生成广告费应付</div><div class="down">↓</div><div class="box">红冲对应暂估，派生关联交易应付</div><div class="down">↓</div><div class="box">生成付款申请，提交合思</div><div class="cross">提交 →</div></td>
+      <td class="c-hs"><div class="box">创建推广费付款单</div><div class="down">↓</div><div class="dia">判断：创建成功？</div></td>
+      <td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"></td>
+      <td class="c-ops"><div class="box rev">原单重试提交合思</div></td>
+      <td class="c-fms"><div class="box rev">创建失败：申请保持待提交</div></td>
+      <td class="c-hs"><div class="box rev">返回失败原因</div></td>
+      <td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"><div class="box">回写付款中</div></td>
+      <td class="c-ops"></td>
+      <td class="c-fms"><div class="box">回写合思单号，付款中</div></td>
+      <td class="c-hs"><div class="box">财务审批并付款</div><div class="down">↓</div><div class="dia">判断：审批通过并付款？</div></td>
+      <td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"><div class="box">回写已付款</div><div class="cross">← 已付款</div></td>
+      <td class="c-ops"></td>
+      <td class="c-fms"><div class="box">生成付款单</div><div class="down">↓</div><div class="box">核对资金流水</div><div class="down">↓</div><div class="dia">判断：流水已核对？</div><div class="down">↓</div><div class="box">是：核销账单，业务日期 = 首次付款日期</div></td>
+      <td class="c-hs"><div class="box">回写付款完成</div></td>
+      <td class="c-fl"><div class="box">按账号 + 合思单号或支付流水号返回流水</div></td>
+      <td class="c-kd"><div class="box">结账后推费用应付单、采购业务付款单</div><div class="end">正向结束</div></td>
+    </tr>
+    <tr>
+      <td class="c-dw"></td><td class="c-ops"></td>
+      <td class="c-fms"><div class="box">否：保持待核对，不推金蝶付款单</div></td>
+      <td class="c-hs"></td>
+      <td class="c-fl"><div class="box">对不上则保持待核对</div></td>
+      <td class="c-kd"></td>
+    </tr>
+    <tr><td class="phase" colspan="6">逆向</td></tr>
+    <tr>
+      <td class="c-dw"><div class="box rev">回写已驳回，允许新来源单号重请</div></td>
+      <td class="c-ops"><div class="box rev">用新来源账单号重新请款</div></td>
+      <td class="c-fms"><div class="box rev">合思驳回且未付款：作废应付、申请、关联交易应付，删除合思单，恢复暂估</div></td>
+      <td class="c-hs"><div class="box rev">驳回并回写原因</div></td>
+      <td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"><div class="box rev">未付款时发起撤回</div></td>
+      <td class="c-ops"><div class="box rev">未付款前撤回</div></td>
+      <td class="c-fms"><div class="dia">判断：已实际付款？</div><div class="down">↓</div><div class="box rev">否：处理同驳回，回写已撤回</div><div class="box rev">是：拒绝撤回和作废</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+  </table>
+</section>
+
+<section class="page" id="swim-rel-est">
+  <h1>关联交易-广告费暂估：泳道流程</h1>
+  <p class="sub">数仓只推主账单。关联交易暂估由 FMS 派生，跟随主账单撤回、红冲、恢复。</p>
+  <table class="swim">
+    <tr><th class="h-dw">数仓</th><th class="h-ops">运营</th><th class="h-fms">FMS</th><th class="h-hs">合思</th><th class="h-fl">资金流水</th><th class="h-kd">金蝶</th></tr>
+    <tr><td class="phase" colspan="6">正向</td></tr>
+    <tr>
+      <td class="c-dw"><div class="box start">推送广告费暂估主账单</div><div class="cross">主账单 →</div></td>
+      <td class="c-ops"><div class="box">无单独操作</div></td>
+      <td class="c-fms"><div class="box">主账单生成成功</div><div class="down">↓</div><div class="dia">判断：存在发生组织 ≠ 付款组织？</div></td>
+      <td class="c-hs"><div class="box">不提交合思</div></td>
+      <td class="c-fl"><div class="box">不核销</div></td>
+      <td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"></td><td class="c-ops"></td>
+      <td class="c-fms"><div class="box">否：不派生</div><div class="end">结束</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"><div class="box">接收派生账单号</div></td>
+      <td class="c-ops"></td>
+      <td class="c-fms"><div class="box">是：每个不一致发生组织生成一张关联交易-广告费暂估</div><div class="down">↓</div><div class="box">服务商 = 主账单付款组织；金额 = 服务成本 × 1.01；币种随主账单</div><div class="down">↓</div><div class="box">业务日期 = 主账单结束日期，无需付款</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td>
+      <td class="c-kd"><div class="box">推费用应付单和费用应收单</div><div class="end">正向结束</div></td>
+    </tr>
+    <tr><td class="phase" colspan="6">逆向</td></tr>
+    <tr>
+      <td class="c-dw"><div class="box rev">主账单撤回</div></td>
+      <td class="c-ops"></td>
+      <td class="c-fms"><div class="box rev">派生暂估一起作废</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"></td><td class="c-ops"></td>
+      <td class="c-fms"><div class="box rev">实际账单到达：生成关联交易暂估红冲单，不推金蝶</div><div class="down">↓</div><div class="box rev">广告费应付作废：作废红冲单，恢复关联交易暂估</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td>
+      <td class="c-kd"><div class="box rev">红冲单不推金蝶</div></td>
+    </tr>
+  </table>
+</section>
+
+<section class="page" id="swim-rel-act">
+  <h1>关联交易-广告费应付：泳道流程</h1>
+  <p class="sub">不走合思自动创建。财务线下付款后，付款单和收款单都核对成功才核销。业务日期取本单内部付款日期。</p>
+  <table class="swim">
+    <tr><th class="h-dw">数仓</th><th class="h-ops">运营</th><th class="h-fms">FMS</th><th class="h-hs">合思</th><th class="h-fl">资金流水</th><th class="h-kd">金蝶</th></tr>
+    <tr><td class="phase" colspan="6">正向</td></tr>
+    <tr>
+      <td class="c-dw"></td>
+      <td class="c-ops"><div class="box">无单独请款</div></td>
+      <td class="c-fms"><div class="box start">广告费应付生成后派生关联交易应付</div><div class="down">↓</div><div class="box">不生成付款申请，待核销</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"><div class="box">全量同步合思单据</div><div class="cross">DW-04 →</div></td>
+      <td class="c-ops"></td>
+      <td class="c-fms"></td>
+      <td class="c-hs"><div class="box">财务线下提交内部关联交易付款并支付</div></td>
+      <td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"></td><td class="c-ops"></td>
+      <td class="c-fms"><div class="box">识别已支付内部付款，生成付款单和收款单</div><div class="down">↓</div><div class="box">两边分别核对流水</div><div class="cross">核对 →</div></td>
+      <td class="c-hs"></td>
+      <td class="c-fl"><div class="box">付款流水、收款流水分别返回</div></td>
+      <td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"></td><td class="c-ops"></td>
+      <td class="c-fms"><div class="box">财务关联付款单，带出同一合思单号的收款单</div><div class="down">↓</div><div class="dia">判断：两张都已核对？</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"></td><td class="c-ops"></td>
+      <td class="c-fms"><div class="box">否：继续待核销</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"></td><td class="c-ops"></td>
+      <td class="c-fms"><div class="box">是：核销，金额只计付款单一次</div><div class="down">↓</div><div class="box">业务日期 = 本单最早内部付款日期</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td>
+      <td class="c-kd"><div class="box">推费用应付、费用应收、付款单、收款单</div><div class="end">正向结束</div></td>
+    </tr>
+    <tr><td class="phase" colspan="6">逆向</td></tr>
+    <tr>
+      <td class="c-dw"></td><td class="c-ops"></td>
+      <td class="c-fms"><div class="box rev">主账单未付款即作废：关联交易应付一起作废</div><div class="down">↓</div><div class="box rev">已生成的内部收付退款单解除关联，转人工</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+    <tr>
+      <td class="c-dw"></td><td class="c-ops"></td>
+      <td class="c-fms"><div class="box rev">主账单已付款：关联交易应付继续待关联内部付款</div></td>
+      <td class="c-hs"></td><td class="c-fl"></td><td class="c-kd"></td>
+    </tr>
+  </table>
+  <p class="note">可关联条件：付款单付款组织 = 账单付款组织；收款单付款组织 = 账单承担组织；金额、币种一致；金额不超过未核销金额。</p>
+</section>
+
+<script>
+function renderSeq(id, actors, steps) {
+  const root = document.getElementById(id);
+  const n = actors.length;
+  const actorsEl = document.createElement("div");
+  actorsEl.className = "actors";
+  actorsEl.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
+  actors.forEach(function (name) {
+    const d = document.createElement("div");
+    d.textContent = name;
+    actorsEl.appendChild(d);
+  });
+  root.appendChild(actorsEl);
+  steps.forEach(function (s) {
+    const row = document.createElement("div");
+    row.className = "step" + (s.kind ? " " + s.kind : "") + (s.from === s.to ? " self" : "");
+    row.style.gridTemplateColumns = "repeat(" + n + ", 1fr)";
+    for (let i = 0; i < n; i++) {
+      const life = document.createElement("div");
+      life.className = "life";
+      row.appendChild(life);
+    }
+    const left = Math.min(s.from, s.to);
+    const right = Math.max(s.from, s.to);
+    const bar = document.createElement("div");
+    bar.className = "bar " + (s.from <= s.to ? "right" : "left");
+    const colW = 100 / n;
+    if (s.from === s.to) {
+      bar.style.left = (s.from * colW + colW * 0.5) + "%";
+      bar.style.width = (colW * 0.28) + "%";
+    } else {
+      bar.style.left = (left * colW + colW * 0.5) + "%";
+      bar.style.width = ((right - left) * colW) + "%";
+    }
+    const label = document.createElement("div");
+    label.className = "label";
+    label.textContent = s.text;
+    if (s.from === s.to) {
+      label.style.left = (s.from * colW + 4) + "%";
+      label.style.width = (colW * 1.6) + "%";
+    } else {
+      label.style.left = (left * colW) + "%";
+      label.style.width = ((right - left + 1) * colW) + "%";
+    }
+    row.appendChild(bar);
+    row.appendChild(label);
+    root.appendChild(row);
+  });
+}
+
+renderSeq("viz-est", ["运营", "广告平台", "数仓", "FMS", "主数据", "工作台", "金蝶"], [
+  {from:2,to:1,text:"定时拉取账户日花费"},
+  {from:1,to:2,text:"返回花费，匹配归属并计算预估返点"},
+  {from:0,to:2,text:"选择所属月份，下推应付"},
+  {from:2,to:2,text:"按拆单键汇总，生成快照和来源账单号"},
+  {from:2,to:3,text:"DW-AD-01 推送广告费暂估"},
+  {from:3,to:4,text:"校验服务商、组织、店铺、币种、部门"},
+  {from:3,to:2,text:"校验失败：驳回，不生成账单", kind:"alt"},
+  {from:0,to:2,text:"修正后同一来源账单号重推", kind:"alt"},
+  {from:3,to:3,text:"校验通过：生成广告费暂估，写返点台账"},
+  {from:3,to:3,text:"组织不一致时派生关联交易-广告费暂估"},
+  {from:3,to:2,text:"DW-AD-06 回写已生成和账单号"},
+  {from:5,to:6,text:"结账后推费用应付单"},
+  {from:0,to:2,text:"逆向：未红冲且未结账时撤回", kind:"rev"},
+  {from:2,to:3,text:"DW-AD-04 撤回；已结账或已红冲则拒绝", kind:"rev"},
+  {from:3,to:3,text:"作废暂估和派生暂估，回冲台账", kind:"rev"},
+  {from:3,to:3,text:"实际账单成功后红冲暂估，红冲单不推金蝶", kind:"rev"},
+  {from:3,to:3,text:"实际账单作废后，暂估恢复未红冲", kind:"rev"}
+]);
+
+renderSeq("viz-act", ["运营", "财务", "数仓", "FMS", "合思", "资金流水", "金蝶"], [
+  {from:0,to:2,text:"导入实际账单并核对"},
+  {from:0,to:2,text:"发起请款"},
+  {from:2,to:2,text:"拆单、快照、生成来源账单号"},
+  {from:2,to:3,text:"DW-AD-02 推送广告费应付"},
+  {from:3,to:2,text:"校验失败：驳回，不红冲暂估", kind:"alt"},
+  {from:3,to:3,text:"生成应付，红冲暂估，派生关联交易应付"},
+  {from:3,to:3,text:"生成付款申请，付款不扣本期计提返点"},
+  {from:3,to:4,text:"提交合思：票到付款，业务类型推广费"},
+  {from:4,to:3,text:"创建失败：申请保持待提交，原单重试", kind:"alt"},
+  {from:4,to:3,text:"回写合思单号，付款中"},
+  {from:3,to:2,text:"回写数仓付款中"},
+  {from:1,to:4,text:"审批并付款"},
+  {from:4,to:3,text:"付款完成，生成付款单"},
+  {from:3,to:5,text:"按账号+合思单号或支付流水号核对"},
+  {from:3,to:3,text:"核对成功后核销，业务日期=首次付款日期"},
+  {from:3,to:2,text:"回写已付款"},
+  {from:3,to:6,text:"结账后推费用应付单、采购业务付款单"},
+  {from:4,to:3,text:"逆向：驳回且未付款", kind:"rev"},
+  {from:3,to:3,text:"作废应付、申请、关联交易应付，恢复暂估", kind:"rev"},
+  {from:3,to:2,text:"回写已驳回；用新来源单号重请", kind:"rev"},
+  {from:2,to:3,text:"未付款时 DW-AD-04 撤回", kind:"rev"},
+  {from:3,to:2,text:"已付款：拒绝撤回和作废", kind:"rev"}
+]);
+
+renderSeq("viz-rel-est", ["数仓", "FMS", "工作台", "金蝶"], [
+  {from:0,to:1,text:"广告费暂估校验通过"},
+  {from:1,to:1,text:"按发生组织派生关联交易-广告费暂估"},
+  {from:1,to:1,text:"服务商=主账单付款组织；金额=服务成本×1.01；币种随主账单"},
+  {from:1,to:1,text:"业务日期=主账单结束日期，无需付款"},
+  {from:2,to:3,text:"推费用应付单和费用应收单"},
+  {from:1,to:1,text:"逆向：主账单撤回时派生暂估一起作废", kind:"rev"},
+  {from:1,to:1,text:"实际账单到达：生成关联交易暂估红冲单", kind:"rev"},
+  {from:1,to:1,text:"广告费应付作废：恢复关联交易暂估", kind:"rev"}
+]);
+
+renderSeq("viz-rel-act", ["财务", "FMS", "合思", "数仓", "资金流水", "金蝶"], [
+  {from:1,to:1,text:"广告费应付生成后派生关联交易应付，不提交合思"},
+  {from:0,to:2,text:"线下提交内部关联交易付款"},
+  {from:2,to:3,text:"数仓同步合思单据"},
+  {from:3,to:1,text:"DW-04 提供已支付付款单"},
+  {from:1,to:1,text:"生成付款单和收款单"},
+  {from:1,to:4,text:"付款单、收款单分别核对流水"},
+  {from:0,to:1,text:"关联付款单，带出同一合思单号收款单"},
+  {from:1,to:1,text:"两张都已核对后核销，金额只计一次"},
+  {from:1,to:5,text:"推费用应付、费用应收、付款单、收款单"},
+  {from:1,to:1,text:"逆向：主账单未付款作废时，派生应付一起作废", kind:"rev"},
+  {from:1,to:1,text:"已生成内部收付退款单解除关联，转人工", kind:"rev"},
+  {from:1,to:1,text:"主账单已付款后，关联交易应付继续待关联", kind:"rev"}
+]);
+
+renderSeq("viz-reb", ["运营", "数仓", "FMS", "金蝶"], [
+  {from:0,to:1,text:"导入或确认返点到账"},
+  {from:1,to:2,text:"DW-AD-03 推送返点到账"},
+  {from:2,to:2,text:"所属期实际账单不存在或已作废则驳回", kind:"alt"},
+  {from:2,to:2,text:"生成返点到账单，写入到账返点和返点差额"},
+  {from:2,to:2,text:"抵扣未核销广告费应付，超出部分留在台账"},
+  {from:2,to:2,text:"主体不一致时派生关联交易返点明细"},
+  {from:2,to:3,text:"满足条件后推费用应付单"},
+  {from:1,to:2,text:"逆向：未结账且可回冲抵扣时撤回", kind:"rev"},
+  {from:2,to:2,text:"回冲台账抵扣，恢复未核销金额", kind:"rev"}
+]);
+</script>
+</body>
+</html>
